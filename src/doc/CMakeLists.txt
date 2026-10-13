@@ -7,6 +7,7 @@ endif()
 
 add_library(doc-lib
   algo.cpp
+  algorithm/cleanedge.cpp
   algorithm/flip_image.cpp
   algorithm/floodfill.cpp
   algorithm/polygon.cpp

@@ -29,6 +29,7 @@
 #include "base/bind.h"
 #include "base/pi.h"
 #include "base/vector2d.h"
+#include "doc/algorithm/cleanedge.h"
 #include "doc/algorithm/flip_image.h"
 #include "doc/algorithm/rotate.h"
 #include "doc/algorithm/rotsprite.h"
@@ -712,6 +713,14 @@ retry:; // In case that we don't have enough memory for RotSprite
       rotAlgo = tools::RotationAlgorithm::FAST;
       goto retry;
     }
+    break;
+
+  case tools::RotationAlgorithm::CLEANEDGE:
+    doc::algorithm::cleanedge_image(dst, src, (mask ? mask->bitmap() : nullptr), int(corners.leftTop().x - leftTop.x),
+                                    int(corners.leftTop().y - leftTop.y), int(corners.rightTop().x - leftTop.x),
+                                    int(corners.rightTop().y - leftTop.y), int(corners.rightBottom().x - leftTop.x),
+                                    int(corners.rightBottom().y - leftTop.y), int(corners.leftBottom().x - leftTop.x),
+                                    int(corners.leftBottom().y - leftTop.y), m_sprite->palette(m_site.frame()));
     break;
   }
 }
