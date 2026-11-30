@@ -1,0 +1,61 @@
+name: Publish to itch.io
+
+# Release builds are attached to a draft release; they reach itch.io only once
+# that draft is published.
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Download release assets
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: gh release download "$TAG" --dir dist
+    - name: Collect builds
+      id: builds
+      env:
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        # Release assets don't keep the executable bit.
+        chmod +x dist/*.AppImage
+        {
+          echo "version=${TAG#v}"
+          echo 'pushes<<EOF'
+          for spec in \
+            '*-linux-x86_64.tar.gz|linux-tarball' \
+            '*-x86_64.AppImage|linux-appimage' \
+            '*debian13*.deb|linux-deb-debian13' \
+            '*ubuntu24.04*.deb|linux-deb-ubuntu2404' \
+            '*ubuntu26.04*.deb|linux-deb-ubuntu2604' \
+            '*.rpm|linux-rpm' \
+            '*-macos-silicon.dmg|macos-silicon' \
+            '*-macos-intel.dmg|macos-intel' \
+            '*-windows-x86_64.zip|windows-zip' \
+            '*-windows-x86_64.exe|windows-installer'
+          do
+            pattern=${spec%|*}
+            files=(dist/$pattern)
+            if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ]; then
+              echo "::error::Expected exactly one release asset matching $pattern" >&2
+              exit 1
+            fi
+            echo "${files[0]}|${spec#*|}"
+          done
+          echo EOF
+        } >> "$GITHUB_OUTPUT"
+    - name: Push builds to itch.io
+      uses: ./.github/actions/butler-push
+      with:
+        project: nidu1309/besprited
+        version: ${{ steps.builds.outputs.version }}
+        pushes: ${{ steps.builds.outputs.pushes }}

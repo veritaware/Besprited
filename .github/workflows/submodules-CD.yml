@@ -30,5 +30,6 @@ jobs:
       - name: Release the artifacts
         uses: softprops/action-gh-release@v3
         with:
+          draft: true
           files: ${{ env.archive }}
           fail_on_unmatched_files: true

@@ -18,8 +18,6 @@ jobs:
   build:
     runs-on: ubuntu-26.04
     if: ${{ !contains(github.event.head_commit.message, 'NO_SW_CHANGE') && !contains(github.event.pull_request.body, 'NO_SW_CHANGE') }}
-    env:
-      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -105,23 +103,15 @@ jobs:
       if: ${{ runner.arch == 'X64' && steps.check_tag.outputs.has_tag == 'true' }}
       uses: softprops/action-gh-release@v3
       with:
+        draft: true
         files: |
           ${{ steps.tarball.outputs.tarball }}
           ${{ steps.appimage.outputs.appimage }}
           ${{ steps.appimage.outputs.appimage }}.zsync
         fail_on_unmatched_files: true
-    - name: Push builds to itch.io
-      if: ${{ runner.arch == 'X64' && steps.check_tag.outputs.has_tag == 'true' }}
-      uses: ./.github/actions/butler-push
-      with:
-        project: nidu1309/besprited
-        version: ${{ steps.check_tag.outputs.version }}
-        pushes: |
-          ${{ steps.tarball.outputs.tarball }}|linux-tarball
-          ${{ steps.appimage.outputs.appimage }}|linux-appimage
 
-  # arm64 ships only as an AppImage (no .deb/.rpm/tarball). butler-push is
-  # linux-amd64 only, so the itch.io upload is skipped here.
+  # arm64 ships only as an AppImage (no .deb/.rpm/tarball) and is not
+  # published to itch.io.
   build-arm64:
     name: Build AppImage (arm64)
     runs-on: ubuntu-26.04-arm
@@ -191,6 +181,7 @@ jobs:
       if: ${{ steps.check_tag.outputs.has_tag == 'true' }}
       uses: softprops/action-gh-release@v3
       with:
+        draft: true
         files: |
           ${{ steps.appimage.outputs.appimage }}
           ${{ steps.appimage.outputs.appimage }}.zsync
@@ -206,8 +197,6 @@ jobs:
     runs-on: ubuntu-26.04
     container: ${{ matrix.image }}
     if: ${{ startsWith(github.ref, 'refs/tags/') && !contains(github.event.head_commit.message, 'NO_SW_CHANGE') }}
-    env:
-      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
     strategy:
       fail-fast: false
       matrix:
@@ -270,14 +259,9 @@ jobs:
     - name: Attach .deb to the release
       uses: softprops/action-gh-release@v3
       with:
+        draft: true
         files: ${{ steps.deb.outputs.deb }}
         fail_on_unmatched_files: true
-    - name: Push .deb to itch.io
-      uses: ./.github/actions/butler-push
-      with:
-        project: nidu1309/besprited
-        version: ${{ github.ref_name }}
-        pushes: ${{ steps.deb.outputs.deb }}|${{ matrix.itch_channel }}
 
   # Build the .rpm inside an actual Fedora environment so the auto-detected
   # Requires: and library layout match what a Fedora user would get.
@@ -286,8 +270,6 @@ jobs:
     runs-on: ubuntu-26.04
     container: fedora:latest
     if: ${{ startsWith(github.ref, 'refs/tags/') && !contains(github.event.head_commit.message, 'NO_SW_CHANGE') }}
-    env:
-      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
     steps:
     - name: Install build dependencies
       run: |
@@ -336,11 +318,6 @@ jobs:
     - name: Attach .rpm to the release
       uses: softprops/action-gh-release@v3
       with:
+        draft: true
         files: ${{ steps.rpm.outputs.rpm }}
         fail_on_unmatched_files: true
-    - name: Push .rpm to itch.io
-      uses: ./.github/actions/butler-push
-      with:
-        project: nidu1309/besprited
-        version: ${{ github.ref_name }}
-        pushes: ${{ steps.rpm.outputs.rpm }}|linux-rpm
