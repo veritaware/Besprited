@@ -190,8 +190,7 @@ jobs:
   # A .deb links against whatever library SONAMEs its build distro ships and
   # dpkg-shlibdeps pins the matching package names, so a single .deb can't span
   # releases (e.g. libtinyxml2-10 vs -11, libjpeg.so.8 vs .so.62). Build one per
-  # target distro inside its own container. Older distros without SDL3 packages
-  # (sdl: 2) build with the deprecated SDL2 fallback backend.
+  # target distro inside its own container.
   package-deb:
     name: Package .deb (${{ matrix.distro }})
     runs-on: ubuntu-26.04
@@ -201,9 +200,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: 'debian:13',    distro: debian13,    itch_channel: linux-deb-debian13,    sdl: 2 }
-          - { image: 'ubuntu:24.04', distro: ubuntu24.04, itch_channel: linux-deb-ubuntu2404, sdl: 2 }
-          - { image: 'ubuntu:26.04', distro: ubuntu26.04, itch_channel: linux-deb-ubuntu2604, sdl: 3 }
+          - { image: 'ubuntu:26.04', distro: ubuntu26.04, itch_channel: linux-deb-ubuntu2604 }
     steps:
     - name: Install build dependencies
       run: |
@@ -213,7 +210,7 @@ jobs:
           g++ ninja-build git ca-certificates dpkg-dev file python3-pip \
           curl unzip imagemagick \
           libfreetype-dev libgif-dev libjpeg-dev libpixman-1-dev \
-          libpng-dev libsdl${{ matrix.sdl }}-dev libsdl${{ matrix.sdl }}-image-dev libtinyxml2-dev libnode-dev \
+          libpng-dev libsdl3-dev libsdl3-image-dev libtinyxml2-dev libnode-dev \
           zlib1g-dev libarchive-dev libssl-dev libx11-dev libxcursor-dev libxi-dev
         # Distro CMake is < 4.1; the project needs >= 4.1 (matches the main job).
         pip install --break-system-packages cmake
@@ -235,8 +232,7 @@ jobs:
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DRELEASE_TAG=ON \
           -DRELEASE_VERSION="$VERSION" \
           -DWITH_DESKTOP_INTEGRATION=ON -DENABLE_PACKAGING=ON \
-          -DBESPRITED_PACKAGE_VERSION="$VERSION" \
-          -DUSE_SDL2_BACKEND=$([ "${{ matrix.sdl }}" = 2 ] && echo ON || echo OFF)
+          -DBESPRITED_PACKAGE_VERSION="$VERSION"
     - name: Build the binaries
       run: |
         ninja -C build besprited

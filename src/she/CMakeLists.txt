@@ -5,8 +5,6 @@
 set(SHE_SOURCES
   common/freetype_font.cpp)
 
-include_directories(${EASYTAB_DIR})
-
 # Debug C/C++ flags
 if(CMAKE_BUILD_TYPE STREQUAL Debug)
   if(LINUX)
@@ -21,26 +19,13 @@ else()
 endif()
 
 ######################################################################
-# SDL2 backend
-
-if(USE_SDL2_BACKEND)
-  list(APPEND SHE_SOURCES
-    sdl2/sdl2_clipboard.cpp
-    sdl2/sdl2_display.cpp
-    sdl2/sdl2_surface.cpp
-    sdl2/she.cpp)
-endif()
-
-######################################################################
 # SDL3 backend
 
-if(USE_SDL3_BACKEND)
-  list(APPEND SHE_SOURCES
-    sdl3/sdl3_clipboard.cpp
-    sdl3/sdl3_display.cpp
-    sdl3/sdl3_surface.cpp
-    sdl3/she.cpp)
-endif()
+list(APPEND SHE_SOURCES
+  sdl3/sdl3_clipboard.cpp
+  sdl3/sdl3_display.cpp
+  sdl3/sdl3_surface.cpp
+  sdl3/she.cpp)
 
 ######################################################################
 
@@ -72,14 +57,7 @@ target_link_libraries(she
   base-lib
   ${FREETYPE_LIBRARIES})
 
-if(USE_SDL2_BACKEND)
-  target_link_libraries(she clip ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
-  target_compile_options(she PUBLIC ${SDL2_CFLAGS_OTHER})
-endif()
-
-if(USE_SDL3_BACKEND)
-  target_link_libraries(she SDL3::SDL3 SDL3_image::SDL3_image)
-endif()
+target_link_libraries(she SDL3::SDL3 SDL3_image::SDL3_image)
 
 if(WITH_GTK_FILE_DIALOG_SUPPORT)
   target_link_libraries(she

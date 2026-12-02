@@ -44,11 +44,6 @@ To update an existing clone, use the following commands:
 
 You'll need the following dependencies to compile Besprited.
 
-Besprited uses SDL3 by default. The older SDL2 backend is still available as a
-deprecated fallback until the 1.27.03 release (March 2027); to use it, install the
-SDL2 development packages (e.g. `libsdl2-dev libsdl2-image-dev` on Debian/Ubuntu)
-instead of the SDL3 ones and configure with `-DUSE_SDL2_BACKEND=on`.
-
 ### Linux dependencies
 
 Debian/Ubuntu/Mint:

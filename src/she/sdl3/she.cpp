@@ -8,15 +8,11 @@
 // (SDL_PollEvent translation, key/mouse mapping) on top of Phase 1's
 // window/renderer/surface port.
 //
-// Phase 3 (see #73, #263) adds pen/pressure input. SDL2's SDL_SYSWMEVENT +
-// SDL_GetWindowWMInfo + the vendored EasyTab library have no direct SDL3
-// equivalent reachable without per-platform native message hooks, so this
-// backend drops EasyTab entirely in favor of SDL3's own SDL_EVENT_PEN_*
-// events (broader native coverage: Windows Ink, XInput2, Wayland tablet-v2,
+// Phase 3 (see #73, #263) adds pen/pressure input using SDL3's own
+// SDL_EVENT_PEN_* events (broader native coverage: Windows Ink, XInput2, Wayland tablet-v2,
 // Cocoa) - see the SDL_EVENT_PEN_* cases in getEventInternal() below. This
 // direction (and the rest of this phase) has not been validated against
-// real tablet hardware; SDL2's EasyTab path remains untouched as a fallback
-// reference and is not affected by anything in this file.
+// real tablet hardware.
 
 #ifdef HAVE_CONFIG_H
 #include "config.h"

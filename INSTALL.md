@@ -149,8 +149,6 @@ runtime libraries.
 Because a `.deb`'s library dependencies are tied to the distro release it was
 built on, one is published per supported release — pick the matching file:
 
-* `besprited-<version>-debian13_amd64.deb`
-* `besprited-<version>-ubuntu24.04_amd64.deb` (also covers Linux Mint 22)
 * `besprited-<version>-ubuntu26.04_amd64.deb`
 
 ```

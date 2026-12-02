@@ -87,8 +87,8 @@ jobs:
         fi
     - name: Build the binaries
       run: |
-        # Build only the editor target so test/tool binaries (clip_*_tests,
-        # gen, qjs*) are never produced and can't leak into the bundle.
+        # Build only the editor target so test/tool binaries (gen,
+        # qjs*) are never produced and can't leak into the bundle.
         cmake --build build -j 3 --target besprited
         rm -f build/bin/gen
     - name: Generate .icns file
@@ -274,8 +274,8 @@ jobs:
         fi
     - name: Build the binaries
       run: |
-        # Build only the editor target so test/tool binaries (clip_*_tests,
-        # gen, qjs*) are never produced and can't leak into the bundle.
+        # Build only the editor target so test/tool binaries (gen,
+        # qjs*) are never produced and can't leak into the bundle.
         cmake --build build -j 3 --target besprited
         rm -f build/bin/gen
     - name: Generate .icns file

@@ -32,7 +32,7 @@ because they don't depend on any other component.
 ## Level 2
 
   * [doc](doc/) (base, fixmath, gfx): Document model library.
-  * [she](she/) (sdl2, base, gfx, wacom): Platform abstraction layer.
+  * [she](she/) (sdl3, base, gfx, wacom): Platform abstraction layer.
 
 ## Level 3
 

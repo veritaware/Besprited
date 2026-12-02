@@ -14,11 +14,7 @@
 #include "doc/palette.h"
 #include "gfx/color.h"
 
-#if defined(USE_SDL3_BACKEND)
 #include "she/sdl3/sdl3_surface.h"
-#else
-#include "she/sdl2/sdl2_surface.h"
-#endif
 
 #include <memory>
 
@@ -27,11 +23,7 @@ using namespace doc;
 namespace
 {
 
-#if defined(USE_SDL3_BACKEND)
 using BackendSurface = she::SDL3Surface;
-#else
-using BackendSurface = she::SDL2Surface;
-#endif
 
 // The backend surface can be built directly, without a live she::System: its
 // (width, height, destroy) constructor just creates an SDL surface with masks

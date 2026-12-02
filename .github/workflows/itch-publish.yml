@@ -34,8 +34,6 @@ jobs:
           for spec in \
             '*-linux-x86_64.tar.gz|linux-tarball' \
             '*-x86_64.AppImage|linux-appimage' \
-            '*debian13*.deb|linux-deb-debian13' \
-            '*ubuntu24.04*.deb|linux-deb-ubuntu2404' \
             '*ubuntu26.04*.deb|linux-deb-ubuntu2604' \
             '*.rpm|linux-rpm' \
             '*-macos-silicon.dmg|macos-silicon' \
