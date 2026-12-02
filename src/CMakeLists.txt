@@ -59,11 +59,6 @@ endif()
 ######################################################################
 # Aseprite Libraries (in preferred order to be built)
 
-# Disable clip examples
-set(CLIP_EXAMPLES OFF CACHE BOOL "Compile clip examples")
-set(CLIP_TESTS OFF CACHE BOOL "Compile clip tests")
-add_subdirectory(clip)
-
 # Disable undo tests
 set(UNDO_TESTS OFF CACHE BOOL "Compile undo tests")
 add_subdirectory(undo)
@@ -123,7 +118,6 @@ target_link_libraries(besprited ${KEEP_INJECTIONS_BEGIN}
   evalmath
   base-lib
   cfg-lib
-  clip
   css-lib
   doc-lib
   filters-lib

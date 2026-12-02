@@ -6,8 +6,6 @@
 
 #pragma once
 
-// SDL3 counterpart of she/sdl2/sdl2_display.h - see #73.
-
 #include "she/display.h"
 
 struct SDL_Window;

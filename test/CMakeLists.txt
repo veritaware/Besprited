@@ -136,7 +136,6 @@ set(MODULE_TEST_LIBS
   evalmath
   base-lib
   cfg-lib
-  clip
   css-lib
   doc-lib
   filters-lib

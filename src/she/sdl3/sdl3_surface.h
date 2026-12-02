@@ -6,8 +6,6 @@
 
 #pragma once
 
-// SDL3 counterpart of she/sdl2/sdl2_surface.h - see #73.
-
 #include "she/surface.h"
 #include "she/common/generic_surface.h"
 #include "she/sdl3/sdl3_display.h"
