@@ -158,8 +158,9 @@ and `test/app/script_api_tests.cpp` (app API level).
   reformat whole files. The `Clang Format Check` CI workflow fails the PR otherwise.
 - **Code review before committing:** after generating or modifying code, an agent must run a code review of
   the changes (e.g. the `/code-review` skill, or a review subagent) **before** committing, and fix or
-  explicitly report the findings. Use the most capable model available for the review. This does not replace
-  the human review required above.
+  explicitly report the findings. For the review use the most adequate model available on your setup or
+  within your pricing plan that could handle tangled debugging and changes that cut across modules.
+  This does not replace the human review required above.
 - **Copyright headers:** for every `.h`/`.hpp`/`.c`/`.cpp`/`.xml`/`CMakeLists.txt` file you modify, check
   the copyright header in the first ~10 lines and update/add the Besprited/Veritaware line to cover the
   current year, e.g. `// Besprited | Copyright (C) 2026 Veritaware` (check `src/app/app.cpp`, `data/gui.xml`,
