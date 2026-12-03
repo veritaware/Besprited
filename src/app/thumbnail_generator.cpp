@@ -192,8 +192,8 @@ void ThumbnailGenerator::addWorkerToGenerateThumbnail(IFileItem* fileitem)
       getWorkerStatus(fileitem, progress) != WithoutWorker)
     return;
 
-  std::unique_ptr<FileOp> fop(FileOp::createLoadDocumentOperation(nullptr, fileitem->fileName().c_str(),
-                                                                  FILE_LOAD_SEQUENCE_NONE | FILE_LOAD_ONE_FRAME));
+  std::unique_ptr<FileOp> fop(FileOp::createLoadDocumentOperation(
+      nullptr, fileitem->fileName().c_str(), FILE_LOAD_SEQUENCE_NONE | FILE_LOAD_ONE_FRAME | FILE_LOAD_NO_PROMPT));
   if (!fop)
     return;
 

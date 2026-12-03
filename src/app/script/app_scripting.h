@@ -9,6 +9,7 @@
 #pragma once
 
 #include <functional>
+#include <set>
 #include <string>
 
 #include "script/value.h"
@@ -21,7 +22,20 @@ class Transaction;
 class AppScripting
 {
 public:
-  static bool evalFile(const std::string& fileName);
+  // With deferPermissions, a GUI run does not prompt: the script gets
+  // only the permissions already granted.
+  static bool evalFile(const std::string& fileName, bool deferPermissions = false);
+
+  enum class Access
+  {
+    Granted,
+    Denied,
+    Cancelled
+  };
+  // Whether the script has a permission it declared ("requested"),
+  // asking the user for the missing ones when "prompt". Main thread only.
+  static Access requestAccess(const std::string& path, const std::set<std::string>& requested, const std::string& perm,
+                              bool prompt);
   static void raiseEvent(const std::string& fileName, script::Value& event);
   static bool scanScript(const std::string& fullPath);
   static void clearEventHooks();

@@ -15,6 +15,7 @@
 #include "app/file/file.h"
 #include "app/file/script_codec_requests.h"
 #include "app/script/app_scripting.h"
+#include "app/script/script_permissions.h"
 #include "app/task_manager.h"
 #include "base/file_handle.h"
 #include "doc/cel.h"
@@ -163,6 +164,23 @@ ScriptFileFormat::ScriptFileFormat(const std::string& scriptPath, const std::str
     m_flags |= FILE_SUPPORT_LOAD;
   if (save)
     m_flags |= FILE_SUPPORT_SAVE;
+
+  m_requested = ScriptPermissions::parseRequested(scriptPath);
+  // Pick up earlier grants for background loads that precede any prompt.
+  authorize(true, false);
+  authorize(false, false);
+}
+
+bool ScriptFileFormat::authorize(bool load, bool prompt)
+{
+  // The grant records and the dialog belong to the main thread.
+  if (she::instance() && !she::instance()->isMainThread())
+    return true;
+
+  const auto access = AppScripting::requestAccess(
+      m_scriptPath, m_requested, load ? ScriptPermissions::kFsRead : ScriptPermissions::kFsWrite, prompt);
+  (load ? m_canLoad : m_canSave) = (access == AppScripting::Access::Granted);
+  return access != AppScripting::Access::Cancelled;
 }
 
 // Raises the codec event and waits for the reply. The reply (the "file"
@@ -253,6 +271,12 @@ JSON::Value ScriptFileFormat::dispatchCodec(FileOp* fop, const char* eventName, 
 
 bool ScriptFileFormat::onLoad(FileOp* fop)
 {
+  if (!m_canLoad)
+  {
+    fop->setError("%s\n", ScriptPermissions::denyMessage(ScriptPermissions::kFsRead).c_str());
+    return false;
+  }
+
   // Read the file bytes
   std::vector<uint8_t> data;
   {
@@ -492,6 +516,12 @@ bool ScriptFileFormat::onLoad(FileOp* fop)
 
 bool ScriptFileFormat::onSave(FileOp* fop)
 {
+  if (!m_canSave)
+  {
+    fop->setError("%s\n", ScriptPermissions::denyMessage(ScriptPermissions::kFsWrite).c_str());
+    return false;
+  }
+
   const Sprite* sprite = fop->document()->sprite();
   const int w = sprite->width();
   const int h = sprite->height();

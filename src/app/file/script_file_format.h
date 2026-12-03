@@ -10,6 +10,8 @@
 #include "app/file/file_format.h"
 #include "delta/JSON.hpp"
 
+#include <atomic>
+#include <set>
 #include <string>
 
 namespace app
@@ -30,6 +32,11 @@ public:
   // (dispatch routes load/save events back to it).
   const std::string& scriptPath() const { return m_scriptPath; }
 
+  // Checks that the script may load/save, asking the user when "prompt".
+  // Call it before operating the FileOp. Off the main thread it keeps the
+  // last answer. Returns false if the user cancelled the prompt.
+  bool authorize(bool load, bool prompt);
+
 protected:
   const char* onGetName() const override { return m_name.c_str(); }
   const char* onGetExtensions() const override { return m_extensions.c_str(); }
@@ -47,6 +54,11 @@ private:
   std::string m_name;
   std::string m_extensions;
   int m_flags;
+  // The permissions the script declared when it registered the format.
+  std::set<std::string> m_requested;
+  // Set by authorize(), read by the (possibly worker thread) codec.
+  std::atomic<bool> m_canLoad = false;
+  std::atomic<bool> m_canSave = false;
 };
 
 } // namespace app
