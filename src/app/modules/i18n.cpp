@@ -12,6 +12,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace app
 {
@@ -186,5 +187,22 @@ void setLanguage(const std::string& language)
 const std::string& getLanguage()
 {
   return language;
+}
+
+std::string matchLanguage(const std::vector<std::string>& preferred)
+{
+  // ISO 639 code -> language id. Keep in sync with the options.xml list.
+  static const std::unordered_map<std::string, std::string> ids = {
+      {"de", "de"}, {"en", "en"}, {"es", "es"}, {"fr", "fr"}, {"id", "id"}, {"it", "it"},
+      {"ja", "jp"}, {"ko", "kr"}, {"pl", "pl"}, {"pt", "pt"}, {"ru", "ru"}, {"zh", "zh"},
+  };
+
+  for (const auto& code : preferred)
+  {
+    auto it = ids.find(code);
+    if (it != ids.end())
+      return it->second;
+  }
+  return "en";
 }
 } // namespace app

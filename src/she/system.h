@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <functional>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace she
@@ -52,6 +53,8 @@ public:
   virtual gfx::Size defaultNewDisplaySize() = 0;
   // Primary display resolution in pixels, or (0,0) if it can't be determined.
   virtual gfx::Size desktopSize() = 0;
+  // ISO 639 codes of the languages preferred by the user, best first.
+  virtual std::vector<std::string> preferredLanguages() = 0;
   virtual Display* defaultDisplay() = 0;
   virtual Display* createDisplay(int width, int height, int scale) = 0;
   virtual Surface* createSurface(int width, int height) = 0;

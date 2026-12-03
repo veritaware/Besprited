@@ -26,6 +26,7 @@
 #include "she/sdl3/sdl3_clipboard.h"
 #include "she/sdl3/sdl3_display.h"
 #include "she/sdl3/sdl3_surface.h"
+#include "she/common/env_languages.h"
 #include "she/common/system.h"
 #include "she/logger.h"
 
@@ -873,6 +874,25 @@ public:
     if (!mode)
       return {0, 0};
     return {mode->w, mode->h};
+  }
+
+  std::vector<std::string> preferredLanguages() override
+  {
+#if defined(__linux__) && !defined(__ANDROID__)
+    // SDL doesn't follow the precedence of the locale variables.
+    auto fromEnv = languages_from_env(std::getenv("LANGUAGE"), std::getenv("LC_ALL"), std::getenv("LC_MESSAGES"),
+                                      std::getenv("LANG"));
+    if (!fromEnv.empty())
+      return fromEnv;
+#endif
+    std::vector<std::string> languages;
+    if (SDL_Locale** locales = SDL_GetPreferredLocales(nullptr))
+    {
+      for (SDL_Locale** it = locales; *it; ++it)
+        languages.emplace_back((*it)->language);
+      SDL_free(locales);
+    }
+    return languages;
   }
 
   Display* defaultDisplay() override { return unique_display; }
