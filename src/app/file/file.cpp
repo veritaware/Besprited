@@ -19,6 +19,7 @@
 #include "app/file/file_format.h"
 #include "app/file/file_formats_manager.h"
 #include "app/file/format_options.h"
+#include "app/file/script_file_format.h"
 #include "app/file/split_filename.h"
 #include "app/filename_formatter.h"
 #include "app/modules/gui.h"
@@ -67,6 +68,27 @@ std::string collect_extensions(int flags)
   }
 
   return join(exts, ",");
+}
+
+// Checks the permissions of the script codecs for a file. Only the
+// preferred format for the operation may prompt. Returns false if the
+// user cancelled the prompt.
+bool authorizeScriptFormats(const std::string& filename, bool load, bool prompt)
+{
+  const std::string extension = base::string_to_lower(base::get_file_extension(filename));
+  auto* manager = FileFormatsManager::instance();
+  bool preferred = true;
+
+  for (FileFormat* format : manager->support(load ? FILE_SUPPORT_LOAD : FILE_SUPPORT_SAVE))
+  {
+    if (!format->hasExtension(extension))
+      continue;
+    auto* script = dynamic_cast<ScriptFileFormat*>(format);
+    if (script && !script->authorize(load, prompt && preferred))
+      return false;
+    preferred = false;
+  }
+  return true;
 }
 
 } // namespace
@@ -154,6 +176,9 @@ FileOp* FileOp::createLoadDocumentOperation(Context* context, const char* filena
   fop->m_loadFlags = flags;
   fop->m_filename = filename;
 
+  if (!fop->hasError() && !authorizeScriptFormats(filename, true, !(flags & FILE_LOAD_NO_PROMPT)))
+    return nullptr;
+
   /* prepare to load a sequence */
 
   if (fop->m_seq.filename_list.empty())
@@ -240,6 +265,9 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
     fop->setError("%s can't save \"%s\" files\n", PACKAGE, extension.c_str());
     return fop.release();
   }
+
+  if (!authorizeScriptFormats(filename, false, true))
+    return nullptr;
 
   // Warnings
   std::string warnings;

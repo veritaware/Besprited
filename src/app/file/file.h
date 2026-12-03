@@ -21,6 +21,7 @@
 #define FILE_LOAD_SEQUENCE_ASK 0x00000002
 #define FILE_LOAD_SEQUENCE_YES 0x00000004
 #define FILE_LOAD_ONE_FRAME 0x00000008
+#define FILE_LOAD_NO_PROMPT 0x00000010 // Background load (e.g. thumbnails)
 
 namespace doc
 {

@@ -1537,6 +1537,16 @@ per script path and can be changed or removed from
 Preferences > Script Permissions (removing a record makes the dialog
 appear again the next time the script runs).
 
+Loading a script at launch (`///listen app_boot`) does not show the dialog:
+the script runs with the permissions already granted, and calls needing
+others fail. The dialog appears when the user runs the script from the menu.
+That run does not repeat the `app_boot` event, so setup needing permissions
+in an `app_boot` handler only takes effect from the next launch.
+A file format registered with `file.registerFormat` (which only needs
+`fs.read`/`fs.write` to be declared) also asks on the first load or save of
+a file in that format, and again on later ones while the needed permission
+is not granted.
+
 ## Permissions
    - `fs.read`:
      `fs.readFile`, `fs.stat`, `fs.listDir`, `fs.shareFile`.

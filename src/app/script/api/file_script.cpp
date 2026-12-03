@@ -60,14 +60,19 @@ public:
         return JSON::Value{JSON::Special::Null};
       }
 
+      // A declared but not yet granted permission is enough to register:
+      // ScriptFileFormat asks for it on the first load/save.
+      const auto requested = app::ScriptPermissions::parseRequested(app::AppScripting::getFileName());
+      auto allowed = [&](const char* perm) { return app::ScriptPermissions::check(perm) || requested.count(perm); };
+
       auto load = obj["load"].boolean();
-      if (load && !app::ScriptPermissions::check(app::ScriptPermissions::kFsRead))
+      if (load && !allowed(app::ScriptPermissions::kFsRead))
       {
         throw std::runtime_error(app::ScriptPermissions::denyMessage(app::ScriptPermissions::kFsRead));
       }
 
       auto save = obj["save"].boolean();
-      if (save && !app::ScriptPermissions::check(app::ScriptPermissions::kFsWrite))
+      if (save && !allowed(app::ScriptPermissions::kFsWrite))
       {
         throw std::runtime_error(app::ScriptPermissions::denyMessage(app::ScriptPermissions::kFsWrite));
       }

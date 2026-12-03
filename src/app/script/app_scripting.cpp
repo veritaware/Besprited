@@ -498,7 +498,11 @@ static void drainEventQueue()
     // by evalFile is delivered before it (legacy load-then-fire order).
     if (!midRun && loadedScripts.find(normPath) == loadedScripts.end())
     {
-      if (AppScripting::evalFile(normPath))
+      // Don't greet the user with permission prompts on launch: they are
+      // asked for on the first use or run of the script instead.
+      JSON::Array& args = ev.args.array();
+      const bool booting = !args.empty() && args[0].isString() && args[0].string() == "app_boot";
+      if (AppScripting::evalFile(normPath, booting))
       {
         pendingEvents << [&](auto& q) { q.push_back(std::move(ev)); };
         continue;
@@ -578,7 +582,7 @@ bool AppScripting::eval(const std::string& code, const std::string& path)
   }
 }
 
-bool AppScripting::evalFile(const std::string& fileName)
+bool AppScripting::evalFile(const std::string& fileName, bool deferPermissions)
 {
   std::cout << "Reading file " << fileName << std::endl;
   std::ifstream ifs(fileName);
@@ -610,9 +614,10 @@ bool AppScripting::evalFile(const std::string& fileName)
   // Permission gate: the script requests API access via "///permission"
   // header lines; the first run prompts for the missing grants (or
   // auto-grants them when there is no UI to prompt in). A cancelled
-  // prompt aborts the run.
+  // prompt aborts the run. A deferred GUI load runs with the grants it
+  // already has (headless runs have no prompt to defer).
   auto requested = ScriptPermissions::parseRequested(canonicalPath);
-  if (!ensurePermissions(canonicalPath, requested))
+  if (!(deferPermissions && App::instance()->isGui()) && !ensurePermissions(canonicalPath, requested))
     return false;
 
   // A re-run replaces the previous instance: its env (imported submodule
@@ -661,6 +666,11 @@ bool AppScripting::evalFile(const std::string& fileName)
   {
     routeToConsole(e.what());
   }
+
+  // A failed deferred load must not be retried (and prompt) by the next
+  // event; running it from the menu still re-runs it.
+  if (!ok && deferPermissions && App::instance()->isGui())
+    loadedScripts.insert(canonicalPath);
 
   if (ok)
   {
@@ -711,6 +721,19 @@ static bool ensurePermissions(const std::string& path, const std::set<std::strin
     granted.insert(perm);
   ScriptPermissions::setGranted(path, granted);
   return true;
+}
+
+AppScripting::Access AppScripting::requestAccess(const std::string& path, const std::set<std::string>& requested,
+                                                 const std::string& perm, bool prompt)
+{
+  // Not declared: registration already required the grant (or the REPL).
+  if (!requested.count(perm) || ScriptPermissions::granted(path).count(perm))
+    return Access::Granted;
+  if (!prompt || !App::instance())
+    return Access::Denied;
+  if (!ensurePermissions(path, requested))
+    return Access::Cancelled;
+  return ScriptPermissions::granted(path).count(perm) ? Access::Granted : Access::Denied;
 }
 
 void AppScripting::printLastResult()

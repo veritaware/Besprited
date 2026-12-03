@@ -275,7 +275,8 @@ bool SaveFileBaseCommand::saveAsDialog(Context* context, const char* dlgTitle, F
     ContextWriter writer(context);
     Document* documentWriter = writer.document();
 
-    if (document->isModified())
+    // A failed or cancelled save must not rename the document.
+    if (!success || document->isModified())
       documentWriter->setFilename(oldFilename);
     else
       documentWriter->incrementVersion();
