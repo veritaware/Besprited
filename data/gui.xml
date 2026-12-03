@@ -55,7 +55,7 @@
       </key>
       <key command="ReplaceColor" shortcut="Shift+R" />
       <key command="ConvolutionMatrix" shortcut="F9" />
-      <key command="ColorCurve" shortcut="Ctrl+M" mac="Cmd+M" />
+      <key command="ColorCurve" shortcut="Ctrl+M" mac="Cmd+Shift+M" />
       <key command="ColorCurve" shortcut="F10" />
       <key command="PasteText" shortcut="T" />
       <key command="Options" shortcut="Ctrl+K" mac="Cmd+," />
@@ -122,7 +122,7 @@
       <key command="PaletteEditor" shortcut="F4">
         <param name="switch" value="true" />
       </key>
-      <key command="ShowExtras" shortcut="Ctrl+H" mac="Cmd+H" />
+      <key command="ShowExtras" shortcut="Ctrl+H" mac="Cmd+Shift+H" />
       <!-- Tabs -->
       <key command="GotoNextTab" shortcut="Ctrl+Tab" />
       <key command="GotoPreviousTab" shortcut="Ctrl+Shift+Tab" />
@@ -146,12 +146,12 @@
         <param name="target" value="foreground" />
         <param name="change" value="increment-index" />
       </key>
-      <key command="ChangeColor" shortcut="Ctrl+9">
-        <param name="target" value="background" mac="Cmd+9" />
+      <key command="ChangeColor" shortcut="Ctrl+9" mac="Cmd+9">
+        <param name="target" value="background" />
         <param name="change" value="decrement-index" />
       </key>
-      <key command="ChangeColor" shortcut="Ctrl+0">
-        <param name="target" value="background" mac="Cmd+0" />
+      <key command="ChangeColor" shortcut="Ctrl+0" mac="Cmd+0">
+        <param name="target" value="background" />
         <param name="change" value="increment-index" />
       </key>
 
