@@ -13,6 +13,7 @@
 [![License: GPL v2](https://img.shields.io/badge/license-GPLv2-blue)](LICENSE.txt)
 ![Platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
+[![Besprited on Micrsoft Store](docs/btn_msstore.png)](https://apps.microsoft.com/store/detail/9NNMQ6DWCR0V?cid=DevShareMCLPCS)
 [![Discord](docs/btn_discord.png)](https://discord.gg/hTp5gPUUJT)
 [![Ko-Fi](docs/btn_ko-fi.png)](https://ko-fi.com/veritaware)
 
