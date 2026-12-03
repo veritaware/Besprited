@@ -7,11 +7,15 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace app
 {
 void setLanguage(const std::string& language);
 const std::string& getLanguage();
+// Returns the first of the given ISO 639 codes that we have a translation
+// for, as our language id. Falls back to "en".
+std::string matchLanguage(const std::vector<std::string>& preferred);
 std::string i18n(const std::string& key, const std::string& src);
 inline std::string i18n(const std::string& key)
 {

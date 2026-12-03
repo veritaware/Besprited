@@ -33,6 +33,7 @@
 #include "app/modules.h"
 #include "app/modules/gfx.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/modules/palettes.h"
 #include "app/pref/preferences.h"
 #include "app/recent_files.h"
@@ -169,6 +170,12 @@ void App::initialize(const AppOptions& options)
     createLogInDesktop = true;
     break;
   }
+
+  // First GUI launch: follow the OS language. Done before the modules are
+  // created, as they already translate strings. A saved ui_scale means the
+  // GUI ran before, when the default language was never written out.
+  if (isGui() && !has_config_value("general", "language") && preferences().experimental.uiScale() < 1)
+    preferences().general.language(matchLanguage(she::instance()->preferredLanguages()));
 
   m_modules = std::make_unique<Modules>(createLogInDesktop);
   // --batch/--shell also install the gui module (display + ui::Manager):
