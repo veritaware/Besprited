@@ -79,7 +79,7 @@ private:
 };
 
 // Names of the blend-mode param (the UI combo names).
-static constexpr std::array<std::pair<std::string_view, doc::BlendMode>, 16> kBlendModes = {{
+static constexpr std::array<std::pair<std::string_view, doc::BlendMode>, 18> kBlendModes = {{
     {"normal", doc::BlendMode::NORMAL},
     {"multiply", doc::BlendMode::MULTIPLY},
     {"screen", doc::BlendMode::SCREEN},
@@ -96,6 +96,8 @@ static constexpr std::array<std::pair<std::string_view, doc::BlendMode>, 16> kBl
     {"saturation", doc::BlendMode::HSL_SATURATION},
     {"color", doc::BlendMode::HSL_COLOR},
     {"luminosity", doc::BlendMode::HSL_LUMINOSITY},
+    {"add", doc::BlendMode::ADD},
+    {"subtract", doc::BlendMode::SUBTRACT},
 }};
 
 static doc::BlendMode blend_mode_from_string(const std::string& s)
@@ -144,6 +146,8 @@ public:
     mode()->addItem("Saturation");
     mode()->addItem("Color");
     mode()->addItem("Luminosity");
+    mode()->addItem("Add");
+    mode()->addItem("Subtract");
 
     name()->Change.connect(base::Bind<void>(&LayerPropertiesWindow::onStartTimer, this));
     mode()->Change.connect(base::Bind<void>(&LayerPropertiesWindow::onStartTimer, this));
@@ -422,7 +426,7 @@ std::vector<CommandParamInfo> LayerPropertiesCommand::onDescribeParams() const
       {param::kOpacity, "Layer opacity, 0 to 255.", false, ""},
       {param::kBlendMode,
        "Layer blend mode: normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, "
-       "soft-light, difference, exclusion, hue, saturation, color or luminosity.",
+       "soft-light, difference, exclusion, hue, saturation, color, luminosity, add or subtract.",
        false, ""},
       {param::kVisible, "Layer visibility: true or false.", false, ""},
       {param::kUserData, "Layer user data text (keeps the current color).", false, ""},

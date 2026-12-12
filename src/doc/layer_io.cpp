@@ -131,7 +131,8 @@ Layer* read_layer(std::istream& is, SubObjectsFromSprite* subObjects)
     layer.reset(imgLayer);
 
     // Blend mode & opacity
-    imgLayer->setBlendMode(static_cast<BlendMode>(read16(is)));
+    const int blendMode = read16(is);
+    imgLayer->setBlendMode(is_layer_blend_mode(blendMode) ? static_cast<BlendMode>(blendMode) : BlendMode::NORMAL);
     imgLayer->setOpacity(read8(is));
 
     // Read images
