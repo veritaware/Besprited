@@ -289,6 +289,18 @@ TEST_F(AseTilemap, TilemapLayerBecomesImageLayerAndKeepsTheLayersAfterIt)
   EXPECT_TRUE(hasWarning(*loaded, "Tilemap layers were converted"));
 }
 
+TEST_F(AseTilemap, UnknownBlendModeFallsBackToNormal)
+{
+  auto loaded = load({{layerChunk(0, 0, "subtract", 0, 17), layerChunk(0, 0, "divide", 0, 18)}});
+
+  EXPECT_EQ("", loaded->error);
+  ASSERT_NE(nullptr, loaded->document);
+  ASSERT_EQ(2, int(loaded->document->sprite()->countLayers()));
+  EXPECT_EQ(doc::BlendMode::SUBTRACT, static_cast<doc::LayerImage*>(loaded->layer(0))->blendMode());
+  EXPECT_EQ(doc::BlendMode::NORMAL, static_cast<doc::LayerImage*>(loaded->layer(1))->blendMode());
+  EXPECT_EQ(1u, loaded->warnings.size());
+}
+
 TEST_F(AseTilemap, AppliesEveryFlipCombination)
 {
   std::vector<uint32_t> tiles;

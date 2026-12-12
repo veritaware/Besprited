@@ -38,9 +38,17 @@ enum class BlendMode
   HSL_HUE = 12,
   HSL_SATURATION = 13,
   HSL_COLOR = 14,
-  HSL_LUMINOSITY = 15
+  HSL_LUMINOSITY = 15,
+  ADD = 16,
+  SUBTRACT = 17
 };
 
 std::string blend_mode_to_string(BlendMode blendMode);
+
+// Whether a value read from a file is a blend mode a layer can have.
+inline bool is_layer_blend_mode(int value)
+{
+  return value >= int(BlendMode::NORMAL) && value <= int(BlendMode::SUBTRACT);
+}
 
 } // namespace doc

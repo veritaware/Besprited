@@ -125,6 +125,7 @@ struct ASE_Layer
   Layer* layer = nullptr;
   std::optional<uint32_t> tileset; // Set for tilemap layers
   bool unsupported = false;
+  bool unknownBlendMode = false;
 };
 
 static bool ase_file_read_header(FILE* f, ASE_Header* header);
@@ -354,6 +355,8 @@ bool AseFormat::onLoad(FileOp* fop)
               has_tilemap_layers = true;
             if (layers.back().unsupported)
               fop->addWarning("Some layers have an unsupported type and were skipped.");
+            if (layers.back().unknownBlendMode)
+              fop->addWarning("Some layers have an unsupported blend mode and use Normal.");
             break;
           }
 
@@ -1009,7 +1012,10 @@ static ASE_Layer ase_file_read_layer_chunk(AseReader& f, ASE_Header* header, Spr
     // Only transparent layers can have blend mode and opacity
     if (!(flags & ASE_LAYER_FLAG_BACKGROUND))
     {
-      static_cast<LayerImage*>(layer.get())->setBlendMode((BlendMode)blendmode);
+      if (is_layer_blend_mode(blendmode))
+        static_cast<LayerImage*>(layer.get())->setBlendMode((BlendMode)blendmode);
+      else
+        result.unknownBlendMode = true;
       if (header->flags & ASE_FILE_FLAG_LAYER_WITH_OPACITY)
         static_cast<LayerImage*>(layer.get())->setOpacity(opacity);
     }

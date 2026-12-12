@@ -50,6 +50,10 @@ std::string blend_mode_to_string(BlendMode blendMode)
     return "hsl_color";
   case BlendMode::HSL_LUMINOSITY:
     return "hsl_luminosity";
+  case BlendMode::ADD:
+    return "add";
+  case BlendMode::SUBTRACT:
+    return "subtract";
   default:
     return "unknown";
   }

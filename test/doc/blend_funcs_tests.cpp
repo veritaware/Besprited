@@ -23,13 +23,14 @@ const BlendMode kSpecialRgbaModes[] = {
     BlendMode::MULTIPLY,       BlendMode::SCREEN,      BlendMode::OVERLAY,        BlendMode::DARKEN,
     BlendMode::LIGHTEN,        BlendMode::COLOR_DODGE, BlendMode::COLOR_BURN,     BlendMode::HARD_LIGHT,
     BlendMode::SOFT_LIGHT,     BlendMode::DIFFERENCE,  BlendMode::EXCLUSION,      BlendMode::HSL_HUE,
-    BlendMode::HSL_SATURATION, BlendMode::HSL_COLOR,   BlendMode::HSL_LUMINOSITY,
+    BlendMode::HSL_SATURATION, BlendMode::HSL_COLOR,   BlendMode::HSL_LUMINOSITY, BlendMode::ADD,
+    BlendMode::SUBTRACT,
 };
 
 const BlendMode kSpecialGrayaModes[] = {
-    BlendMode::MULTIPLY,   BlendMode::SCREEN,      BlendMode::OVERLAY,    BlendMode::DARKEN,
-    BlendMode::LIGHTEN,    BlendMode::COLOR_DODGE, BlendMode::COLOR_BURN, BlendMode::HARD_LIGHT,
-    BlendMode::SOFT_LIGHT, BlendMode::DIFFERENCE,  BlendMode::EXCLUSION,
+    BlendMode::MULTIPLY,    BlendMode::SCREEN,     BlendMode::OVERLAY,    BlendMode::DARKEN,     BlendMode::LIGHTEN,
+    BlendMode::COLOR_DODGE, BlendMode::COLOR_BURN, BlendMode::HARD_LIGHT, BlendMode::SOFT_LIGHT, BlendMode::DIFFERENCE,
+    BlendMode::EXCLUSION,   BlendMode::ADD,        BlendMode::SUBTRACT,
 };
 
 } // anonymous namespace
@@ -90,4 +91,15 @@ TEST(BlendFuncs, GrayaSpecialModesStillBlendOverOpaqueBackdrop)
   color_t normalResult = graya_blender_normal(backdrop, src, 255);
   color_t multiplyResult = multiply(backdrop, src, 255);
   EXPECT_NE(normalResult, multiplyResult);
+}
+
+TEST(BlendFuncs, AddAndSubtractClampChannels)
+{
+  const color_t backdrop = rgba(200, 100, 50, 255);
+  const color_t src = rgba(100, 100, 100, 255);
+  EXPECT_EQ(rgba(255, 200, 150, 255), get_rgba_blender(BlendMode::ADD)(backdrop, src, 255));
+  EXPECT_EQ(rgba(100, 0, 0, 255), get_rgba_blender(BlendMode::SUBTRACT)(backdrop, src, 255));
+
+  EXPECT_EQ(graya(255, 255), get_graya_blender(BlendMode::ADD)(graya(200, 255), graya(100, 255), 255));
+  EXPECT_EQ(graya(0, 255), get_graya_blender(BlendMode::SUBTRACT)(graya(50, 255), graya(100, 255), 255));
 }
