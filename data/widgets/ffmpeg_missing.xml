@@ -1,0 +1,26 @@
+<!-- Copyright (C) 2026 Veritaware -->
+<gui>
+  <window id="ffmpeg_missing" text="FFmpeg Not Found">
+    <vbox>
+      <label text="Video export needs FFmpeg, which was not found." />
+      <label text="Install it, or choose the location of its executable." />
+      <separator horizontal="true" />
+      <link text="Download FFmpeg for Windows" url="https://ffmpeg.org/download.html#build-windows" />
+      <link text="Download FFmpeg for macOS" url="https://ffmpeg.org/download.html#build-mac" />
+      <link text="Download FFmpeg for Linux" url="https://ffmpeg.org/download.html#build-linux" />
+      <separator horizontal="true" />
+      <hbox>
+        <label text="FFmpeg:" />
+        <entry id="ffmpeg_path" maxsize="1024" minwidth="180" expansive="true" />
+        <button id="browse" text="Browse..." />
+      </hbox>
+      <hbox>
+        <boxfiller />
+        <hbox homogeneous="true">
+          <button id="ok" text="&amp;OK" minwidth="60" closewindow="true" magnet="true" />
+          <button text="&amp;Cancel" minwidth="60" closewindow="true" />
+        </hbox>
+      </hbox>
+    </vbox>
+  </window>
+</gui>

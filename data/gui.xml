@@ -541,6 +541,7 @@
         <separator />
         <item command="ImportSpriteSheet" text="&amp;Import Sprite Sheet" />
         <item command="ExportSpriteSheet" text="&amp;Export Sprite Sheet" />
+        <item command="ExportVideo" text="Export &amp;Video..." />
         <item command="RepeatLastExport" text="Repeat &amp;Last Export" />
         <separator />
         <item command="Exit" text="E&amp;xit" />

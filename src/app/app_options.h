@@ -43,6 +43,8 @@ public:
 
   // Export options
   const Option& saveAs() const { return m_saveAs; }
+  const Option& exportVideo() const { return m_exportVideo; }
+  const Option& videoScale() const { return m_videoScale; }
   const Option& scale() const { return m_scale; }
   const Option& shrinkTo() const { return m_shrinkTo; }
   const Option& data() const { return m_data; }
@@ -88,6 +90,8 @@ private:
   Option& m_saveAs;
   Option& m_scale;
   Option& m_shrinkTo;
+  Option& m_exportVideo;
+  Option& m_videoScale;
   Option& m_data;
   Option& m_format;
   Option& m_sheet;

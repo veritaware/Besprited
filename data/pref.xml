@@ -111,6 +111,7 @@
       <option id="data_recovery" type="bool" default="true" />
       <option id="data_recovery_period" type="int" default="2" />
       <option id="show_full_path" type="bool" default="true" />
+      <option id="ffmpeg_path" type="std::string" />
     </section>
     <section id="undo" text="Undo">
       <option id="size_limit" type="int" default="64" />
@@ -308,6 +309,15 @@
       <option id="frame_tag" type="std::string" />
       <option id="list_layers" type="bool" default="true" />
       <option id="list_frame_tags" type="bool" default="true" />
+    </section>
+    <section id="video_export">
+      <option id="filename" type="std::string" />
+      <option id="frame_tag" type="std::string" />
+      <option id="scale" type="int" default="0" />
+      <option id="loops" type="int" default="1" />
+      <option id="lossless" type="bool" default="false" />
+      <option id="alpha" type="bool" default="false" />
+      <option id="background" type="app::Color" default="app::Color::fromRgb(0, 0, 0)" />
     </section>
     <section id="import_sprite_sheet">
       <option id="type" type="app::SpriteSheetType" default="app::SpriteSheetType::Rows" />

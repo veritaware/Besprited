@@ -55,6 +55,11 @@ TEST(Params, GetAsBoolParsesTrueFalseAndNumericForms)
   EXPECT_FALSE(p.get_as<bool>("d"));
   EXPECT_FALSE(p.get_as<bool>("e"));
   EXPECT_FALSE(p.get_as<bool>("missing"));
+
+  p.set("script-true", "1.000000");
+  p.set("script-false", "0.000000");
+  EXPECT_TRUE(p.get_as<bool>("script-true"));
+  EXPECT_FALSE(p.get_as<bool>("script-false"));
 }
 
 TEST(Params, GetAsIntParsesOrDefaultsOnMissingKey)

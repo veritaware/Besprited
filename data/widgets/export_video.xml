@@ -1,0 +1,44 @@
+<!-- Copyright (C) 2026 Veritaware -->
+<gui>
+  <window id="export_video" text="Export Video">
+    <grid columns="2">
+      <label text="Format:" />
+      <combobox id="video_format">
+        <listitem text="MP4 (H.264)" value="0" />
+        <listitem text="WebM (VP9)" value="1" />
+      </combobox>
+
+      <label text="Output File" />
+      <button id="output_file" minwidth="120" />
+
+      <label text="Frames:" />
+      <combobox id="frames" />
+
+      <label text="Scale:" />
+      <hbox>
+        <combobox id="video_scale" />
+        <label id="video_size" text="" minwidth="80" />
+      </hbox>
+
+      <label text="Loops:" />
+      <entry id="loops" text="1" maxsize="3" disallowNegative="true" />
+
+      <hbox />
+      <check id="lossless" text="Lossless" tooltip="Bigger files that fewer players and sites can open." />
+
+      <hbox />
+      <check id="alpha" text="Transparent background" />
+
+      <label id="background_label" text="Background:" />
+      <box horizontal="true" id="background_placeholder" /><!-- custom widget -->
+
+      <hbox cell_hspan="2">
+        <boxfiller />
+        <hbox homogeneous="true">
+          <button id="export_button" text="&amp;Export" minwidth="60" magnet="true" />
+          <button text="&amp;Cancel" minwidth="60" closewindow="true" />
+        </hbox>
+      </hbox>
+    </grid>
+  </window>
+</gui>

@@ -202,6 +202,7 @@ add_library(app-lib
   commands/cmd_duplicate_view.cpp
   commands/cmd_exit.cpp
   commands/cmd_export_sprite_sheet.cpp
+  commands/cmd_export_video.cpp
   commands/cmd_eyedropper.cpp
   commands/cmd_fill.cpp
   commands/cmd_fit_screen.cpp
@@ -487,6 +488,7 @@ add_library(app-lib
   ui/workspace_tabs.cpp
   ui/zoom_entry.cpp
   ui_context.cpp
+  video_export.cpp
   util/autocrop.cpp
   util/clipboard.cpp
   util/clipboard_native.cpp

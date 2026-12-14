@@ -167,6 +167,7 @@ find_tests(script delta)
 # doc / render / ui / app all reach the she layer (see MODULE_TEST_LIBS).
 # filters itself only needs doc (doc::Image/Palette/RgbMap), but doc pulls in
 # she transitively, so this needs the full set too - see issue #226.
+find_tests(she      ${MODULE_TEST_LIBS})
 find_tests(filters  ${MODULE_TEST_LIBS})
 find_tests(doc      ${MODULE_TEST_LIBS})
 target_compile_definitions(new_palette_format_tests PRIVATE
@@ -176,3 +177,9 @@ find_tests(ui       ${MODULE_TEST_LIBS})
 find_tests(app/file  ${MODULE_TEST_LIBS})
 find_tests(app/crash ${MODULE_TEST_LIBS})
 find_tests(app       ${MODULE_TEST_LIBS})
+
+# A portable child process for the tests of she::Process
+foreach(processTest process_tests video_export_tests)
+  target_compile_definitions(${processTest} PRIVATE
+    "BESPRITED_CMAKE_COMMAND=\"${CMAKE_COMMAND}\"")
+endforeach()
