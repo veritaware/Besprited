@@ -15,9 +15,6 @@ class FileOp;
 // Creates the whole document from a PNG/APNG file.
 bool load_apng_document(FileOp* fop);
 
-// Reports the problems found by load_apng_document().
-void show_apng_load_warnings(FileOp* fop);
-
 // Asks how to save an animation with the ".png" extension. Returns "png" for
 // a numbered sequence, the APNG format, or nullptr if the user cancelled.
 FileFormat* choose_png_save_format(FileOp* fop, FileFormat* png);

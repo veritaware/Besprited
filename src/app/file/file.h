@@ -189,6 +189,9 @@ private:
   bool operateLoadTryFormat(IFileOpProgress* progress);
 };
 
+// Reports the warnings of a load operation to the user.
+void show_load_warnings(FileOp* fop);
+
 // Available extensions for each load/save operation.
 
 std::string get_readable_extensions();

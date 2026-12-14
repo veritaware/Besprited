@@ -23,12 +23,10 @@
 #include "app/modules/i18n.h"
 #include "base/file_handle.h"
 #include "base/fs.h"
-#include "base/path.h"
 #include "base/serialization.h"
 #include "base/string.h"
 #include "doc/doc.h"
 #include "render/render.h"
-#include "ui/alert.h"
 #include "ui/button.h"
 
 #include "apng_options.xml.h"
@@ -206,7 +204,7 @@ class ApngFormat : public FileFormat
   bool onLoad(FileOp* fop) override { return load_apng_document(fop); }
   bool onPostLoad(FileOp* fop) override
   {
-    show_apng_load_warnings(fop);
+    show_load_warnings(fop);
     return true;
   }
   bool onSave(FileOp* fop) override;
@@ -297,23 +295,6 @@ bool load_apng_document(FileOp* fop)
   if (source.animated)
     fop->document()->setFormatOptions(base::SharedPtr<FormatOptions>(new ApngOptions(source.plays)));
   return true;
-}
-
-void show_apng_load_warnings(FileOp* fop)
-{
-  // A null context means nobody asked for this file (e.g. a thumbnail).
-  if (!fop->context())
-    return;
-
-  Console console(fop->context());
-  const std::string name = base::get_file_name(fop->filename());
-  for (const std::string& warning : fop->warnings())
-  {
-    console.warning("%s: %s", name.c_str(), warning.c_str());
-    if (App::hasGui())
-      ui::Alert::show("%s<<%s<<%s||%s", i18n("Warning").c_str(), name.c_str(), warning.c_str(),
-                      i18n("OK", "&OK").c_str());
-  }
 }
 
 FileFormat* choose_png_save_format(FileOp* fop, FileFormat* png)

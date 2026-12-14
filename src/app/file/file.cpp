@@ -22,6 +22,7 @@
 #include "app/file/format_options.h"
 #include "app/file/script_file_format.h"
 #include "app/file/split_filename.h"
+#include "app/file/webp_format.h"
 #include "app/filename_formatter.h"
 #include "app/modules/gui.h"
 #include "app/modules/i18n.h"
@@ -117,6 +118,23 @@ std::string get_writable_extensions()
   return collect_extensions(FILE_SUPPORT_SAVE);
 }
 
+void show_load_warnings(FileOp* fop)
+{
+  // A null context means nobody asked for this file (e.g. a thumbnail).
+  if (!fop->context())
+    return;
+
+  Console console(fop->context());
+  const std::string name = base::get_file_name(fop->filename());
+  for (const std::string& warning : fop->warnings())
+  {
+    console.warning("%s: %s", name.c_str(), warning.c_str());
+    if (App::hasGui())
+      ui::Alert::show("%s<<%s<<%s||%s", i18n("Warning").c_str(), name.c_str(), warning.c_str(),
+                      i18n("OK", "&OK").c_str());
+  }
+}
+
 Document* load_document(Context* context, const char* filename)
 {
   /* TODO add a option to configure what to do with the sequence */
@@ -201,10 +219,12 @@ FileOp* FileOp::createLoadDocumentOperation(Context* context, const char* filena
     fop->m_seq.filename_list.push_back(fop->m_filename);
 
     /* don't load the sequence (just the one file/one frame) */
-    // An animated PNG is opened as itself, unless a sequence was requested.
+    // Animated PNG and WebP files are opened as themselves, unless a sequence
+    // was requested.
     if (!(fop->m_loadFlags & FILE_LOAD_SEQUENCE_NONE) &&
         base::utf8_icmp(base::get_file_extension(fop->m_filename), "apng") != 0 &&
-        ((fop->m_loadFlags & FILE_LOAD_SEQUENCE_YES) || !is_apng_file(fop->m_filename)))
+        ((fop->m_loadFlags & FILE_LOAD_SEQUENCE_YES) ||
+         (!is_apng_file(fop->m_filename) && !is_animated_webp_file(fop->m_filename))))
     {
       std::string left, right;
       int c, width, start_from;

@@ -46,7 +46,7 @@ class PngFormat : public FileFormat
   bool onLoad(FileOp* fop) override;
   bool onPostLoad(FileOp* fop) override
   {
-    show_apng_load_warnings(fop);
+    show_load_warnings(fop);
     return true;
   }
   FileFormat* onGetSaveFormat(FileOp* fop) override { return choose_png_save_format(fop, this); }

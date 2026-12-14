@@ -30,7 +30,7 @@ ninja besprited
   executable it produces is named `Besprited` on Windows and macOS, `besprited` elsewhere.
 - Build type defaults to `RelWithDebInfo`; other types: `Debug`, `Release`, `Profile` (a custom profiling
   build type set up in the root `CMakeLists.txt`).
-- Key CMake options (see root `CMakeLists.txt`): `ENABLE_TESTS`, `WITH_WEBP_SUPPORT`,
+- Key CMake options (see root `CMakeLists.txt`): `ENABLE_TESTS`,
   `WITH_GTK_FILE_DIALOG_SUPPORT`, `WITH_DESKTOP_INTEGRATION`,
   `ENABLE_MEMLEAK`, `FULLSCREEN_PLATFORM`.
 - Install with `ninja install` from the `build` directory.
