@@ -70,7 +70,8 @@ download Besprited from our
 
 ## macOS
 
-Both Apple Silicon (M-series) and Intel Macs are supported. Intel support may
+Both Apple Silicon (M-series) and Intel Macs are supported. The Intel build
+requires macOS 15 (Sequoia) or newer. Intel support may
 be dropped in the future if GitHub stops providing Intel build runners.
 
 Download the disk image for your Mac's architecture —
