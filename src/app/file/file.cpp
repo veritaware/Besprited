@@ -16,6 +16,7 @@
 #include "app/console.h"
 #include "app/context.h"
 #include "app/document.h"
+#include "app/file/apng_decoder.h"
 #include "app/file/file_format.h"
 #include "app/file/file_formats_manager.h"
 #include "app/file/format_options.h"
@@ -187,7 +188,10 @@ FileOp* FileOp::createLoadDocumentOperation(Context* context, const char* filena
     fop->m_seq.filename_list.push_back(fop->m_filename);
 
     /* don't load the sequence (just the one file/one frame) */
-    if (!(fop->m_loadFlags & FILE_LOAD_SEQUENCE_NONE))
+    // An animated PNG is opened as itself, unless a sequence was requested.
+    if (!(fop->m_loadFlags & FILE_LOAD_SEQUENCE_NONE) &&
+        base::utf8_icmp(base::get_file_extension(fop->m_filename), "apng") != 0 &&
+        ((fop->m_loadFlags & FILE_LOAD_SEQUENCE_YES) || !is_apng_file(fop->m_filename)))
     {
       std::string left, right;
       int c, width, start_from;
@@ -268,6 +272,14 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
 
   if (!authorizeScriptFormats(filename, false, true))
     return nullptr;
+
+  // An explicit filename format asks for a sequence of files.
+  if (!fn_format_arg || !*fn_format_arg)
+  {
+    fop->m_format = fop->m_format->getSaveFormat(fop.get());
+    if (!fop->m_format)
+      return nullptr;
+  }
 
   // Warnings
   std::string warnings;
@@ -514,6 +526,10 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   else
     fop->m_filename = filename;
 
+  if (fop->m_forgetFormatOptions)
+    fop->m_document->setFormatOptions(base::SharedPtr<FormatOptions>());
+  fop->m_seq.format_options = fop->m_seq.chosen_options;
+
   // Configure output format?
   if (fop->m_format->support(FILE_SUPPORT_GET_FORMAT_OPTIONS))
   {
@@ -584,13 +600,16 @@ bool FileOp::operateLoadTryFormat(IFileOpProgress* progress)
     if (!old_image)
     {
       // Error reading the first frame
-      if (!loadres || !m_document || !m_seq.last_cel)
+      if (!loadres || !m_document)
       {
         m_seq.image.reset();
         delete m_document;
         m_document = nullptr;
         break;
       }
+      // The format created the whole document (e.g. an animated PNG)
+      else if (!m_seq.last_cel)
+        return true;
       // Read ok
       else
       {
