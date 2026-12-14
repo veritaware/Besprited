@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,10 @@ enum class Format
 
 constexpr int kMaxScale = 16;
 constexpr int kMaxLoops = 100;
+constexpr int kDefaultQuality = 75;
+constexpr int kMinBitrate = 10; // kbit/s
+constexpr int kDefaultBitrate = 1000;
+constexpr int kMaxBitrate = 100000;
 
 struct Options
 {
@@ -40,8 +45,10 @@ struct Options
   Format format = Format::MP4;
   int scale = 0; // 0 = automatic
   int loops = 1;
-  bool lossless = false;
-  bool alpha = false; // WebM only
+  int quality = kDefaultQuality; // 1-100, for constant quality
+  int bitrate = 0;               // kbit/s, replaces the constant quality if not 0
+  bool lossless = false;         // Ignores quality and bitrate
+  bool alpha = false;            // WebM only
   doc::color_t background = doc::rgba(0, 0, 0, 255);
   doc::frame_t fromFrame = 0;
   doc::frame_t toFrame = 0;
@@ -60,6 +67,9 @@ Format format_from_filename(const std::string& filename);
 // one making the short side at least 512 pixels), rounded up to an even number
 // for MP4, as 4:2:0 subsampling needs even dimensions.
 int resolve_scale(const gfx::Size& size, int scale, Format format);
+
+// The encoder CRF (lower is better) for a quality from 1 to 100.
+int crf_for_quality(int quality, Format format);
 
 // Frames of one loop of the animation, in playback order.
 std::vector<doc::frame_t> frame_sequence(doc::frame_t from, doc::frame_t to, doc::AniDir aniDir);
@@ -88,5 +98,17 @@ struct Callbacks
 // only replaced on success.
 bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
                   const Callbacks& callbacks = {});
+
+struct Estimate
+{
+  uint64_t bytes = 0;
+  bool exact = false; // False if extrapolated from the first frames
+};
+
+// Encodes the video (only its beginning if it's long) into a temporary file to
+// know its size, ignoring options.filename. Returns nothing if it was canceled,
+// and throws std::runtime_error on failure.
+std::optional<Estimate> estimate_size(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
+                                      const std::function<bool()>& isCanceled = {});
 
 } // namespace app::video

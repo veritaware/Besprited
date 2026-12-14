@@ -316,6 +316,9 @@
       <option id="scale" type="int" default="0" />
       <option id="loops" type="int" default="1" />
       <option id="lossless" type="bool" default="false" />
+      <option id="quality" type="int" default="75" />
+      <option id="use_bitrate" type="bool" default="false" />
+      <option id="bitrate" type="int" default="1000" />
       <option id="alpha" type="bool" default="false" />
       <option id="background" type="app::Color" default="app::Color::fromRgb(0, 0, 0)" />
     </section>

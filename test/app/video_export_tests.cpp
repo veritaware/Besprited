@@ -141,6 +141,25 @@ TEST(VideoExport, WebmArguments)
   EXPECT_TRUE(has(video::ffmpeg_arguments("ffmpeg", "list", "out.webm", options), "-lossless", "1"));
 }
 
+TEST(VideoExport, QualityAndBitrate)
+{
+  EXPECT_EQ(12, video::crf_for_quality(video::kDefaultQuality, video::Format::MP4));
+  EXPECT_EQ(18, video::crf_for_quality(video::kDefaultQuality, video::Format::WEBM));
+  EXPECT_EQ(1, video::crf_for_quality(100, video::Format::MP4));
+  EXPECT_EQ(51, video::crf_for_quality(1, video::Format::MP4));
+  EXPECT_EQ(63, video::crf_for_quality(1, video::Format::WEBM));
+
+  video::Options options;
+  options.bitrate = 500;
+  for (auto format : {video::Format::MP4, video::Format::WEBM})
+  {
+    options.format = format;
+    const auto args = video::ffmpeg_arguments("ffmpeg", "list", "out", options);
+    EXPECT_TRUE(has(args, "-b:v", "500k"));
+    EXPECT_EQ(args.end(), std::find(args.begin(), args.end(), "-crf"));
+  }
+}
+
 TEST(VideoExport, ParseProgress)
 {
   EXPECT_EQ(353000, video::parse_progress("out_time_us=353000"));
@@ -190,6 +209,41 @@ TEST(VideoExport, ExportsWithFfmpegIfAvailable)
 
     base::delete_file(name);
   }
+}
+
+TEST(VideoExport, EstimatesTheSize)
+{
+  const std::string ffmpeg = she::find_executable("ffmpeg");
+  if (ffmpeg.empty())
+    GTEST_SKIP() << "ffmpeg is needed";
+
+  app::Context ctx;
+  doc::Document* doc = ctx.documents().add(16, 16, doc::ColorMode::RGB);
+  Sprite* sprite = doc->sprite();
+
+  video::Options options;
+  options.filename = "video_export_estimate.mp4";
+  options.scale = 2;
+  options.loops = 3;
+
+  // Short videos are encoded completely
+  auto estimate = video::estimate_size(sprite, ffmpeg, options);
+  ASSERT_TRUE(estimate.has_value());
+  EXPECT_TRUE(estimate->exact);
+  EXPECT_FALSE(base::is_file(options.filename));
+  ASSERT_TRUE(video::export_video(sprite, ffmpeg, options));
+  EXPECT_EQ(base::file_size(options.filename), estimate->bytes);
+  base::delete_file(options.filename);
+
+  options.loops = video::kMaxLoops + 1;
+  sprite->setTotalFrames(frame_t(3));
+  options.toFrame = sprite->lastFrame();
+  estimate = video::estimate_size(sprite, ffmpeg, options);
+  ASSERT_TRUE(estimate.has_value());
+  EXPECT_FALSE(estimate->exact);
+  EXPECT_GT(estimate->bytes, 0u);
+
+  EXPECT_FALSE(video::estimate_size(sprite, ffmpeg, options, [] { return true; }).has_value());
 }
 
 TEST(VideoExport, CancelAndFailureKeepTheExistingFile)

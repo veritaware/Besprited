@@ -42,6 +42,8 @@ using namespace std::chrono_literals;
 constexpr int kAutoScaleShortSide = 512;
 constexpr int kMaxOutputSide = 8192;
 constexpr size_t kMaxVideoFrames = 100000;
+constexpr size_t kEstimateFrames = 120;
+constexpr size_t kEstimatePixels = size_t(1) << 27; // Of all sampled frames
 constexpr uintmax_t kMaxTempBytes = uintmax_t(2) << 30;
 // ffmpeg is killed if it doesn't encode anything for this long
 constexpr auto kStallTimeout = 10min;
@@ -179,6 +181,20 @@ int resolve_scale(const gfx::Size& size, int scale, Format format)
   return scale;
 }
 
+int crf_for_quality(int quality, Format format)
+{
+  // The default quality maps to a visually lossless CRF of each encoder
+  const int normal = (format == Format::MP4 ? 12 : 18);
+  const int worst = (format == Format::MP4 ? 51 : 63);
+  quality = std::clamp(quality, 1, 100);
+  if (quality >= kDefaultQuality)
+  {
+    // CRF 0 is left for the lossless mode
+    return std::max(1, (normal * (100 - quality) + (100 - kDefaultQuality) / 2) / (100 - kDefaultQuality));
+  }
+  return normal + ((worst - normal) * (kDefaultQuality - quality) + (kDefaultQuality - 1) / 2) / (kDefaultQuality - 1);
+}
+
 std::vector<doc::frame_t> frame_sequence(doc::frame_t from, doc::frame_t to, doc::AniDir aniDir)
 {
   std::vector<doc::frame_t> frames;
@@ -256,6 +272,14 @@ std::vector<std::string> ffmpeg_arguments(const std::string& ffmpeg, const std::
 
   const auto add = [&args](std::initializer_list<const char*> more)
   { args.insert(args.end(), more.begin(), more.end()); };
+  const auto addRateControl = [&args, &options](const std::string& crf)
+  {
+    if (options.bitrate > 0)
+      args.insert(args.end(), {"-b:v", std::to_string(std::clamp(options.bitrate, kMinBitrate, kMaxBitrate)) + "k"});
+    else
+      args.insert(args.end(), {"-crf", crf});
+  };
+  const std::string crf = std::to_string(crf_for_quality(options.quality, options.format));
 
   if (mp4)
   {
@@ -263,7 +287,7 @@ std::vector<std::string> ffmpeg_arguments(const std::string& ffmpeg, const std::
     if (options.lossless)
       add({"-qp", "0"});
     else
-      add({"-crf", "12"});
+      addRateControl(crf);
     // B-frames would cut the duration of the last frames
     add({"-preset", "slow", "-bf", "0", "-video_track_timescale", "1000", "-movflags", "+faststart"});
   }
@@ -273,7 +297,12 @@ std::vector<std::string> ffmpeg_arguments(const std::string& ffmpeg, const std::
     if (options.lossless)
       add({"-lossless", "1"});
     else
-      add({"-crf", "18", "-b:v", "0"});
+    {
+      addRateControl(crf);
+      // Without this, the CRF is capped by the default bitrate
+      if (options.bitrate <= 0)
+        add({"-b:v", "0"});
+    }
     if (alpha)
       add({"-auto-alt-ref", "0"});
     add({"-row-mt", "1"});
@@ -316,8 +345,13 @@ std::string find_ffmpeg(const std::string& configuredPath)
   return path;
 }
 
-bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
-                  const Callbacks& callbacks)
+namespace
+{
+
+// Encodes at most "maxFrames" frames of the video. "sampled" receives the
+// encoded and the whole duration.
+bool encode_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
+                  const Callbacks& callbacks, size_t maxFrames, double* sampledShare = nullptr)
 {
   const auto canceled = [&callbacks] { return callbacks.isCanceled && callbacks.isCanceled(); };
   const auto progress = [&callbacks](double value)
@@ -348,8 +382,34 @@ bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Op
   const bool alpha = (options.format == Format::WEBM && options.alpha);
   const doc::color_t background = options.background | doc::rgba_a_mask;
 
+  // The frames of the video, in playback order
+  std::vector<doc::frame_t> timeline;
+  int64_t totalMs = 0; // Of the encoded frames
+  int64_t wholeMs = 0;
+  std::vector<bool> used(options.toFrame - options.fromFrame + 1, false);
+  for (int loop = 0; loop < loops; ++loop)
+  {
+    for (doc::frame_t frame : sequence)
+    {
+      const int duration = std::max(1, sprite->frameDuration(frame));
+      wholeMs += duration;
+      if (timeline.size() < maxFrames)
+      {
+        timeline.push_back(frame);
+        totalMs += duration;
+        used[frame - options.fromFrame] = true;
+      }
+    }
+  }
+  // A bitrate spends bytes on time, otherwise they depend on the number of frames
+  if (sampledShare)
+  {
+    *sampledShare = (options.bitrate > 0 && !options.lossless) ? double(totalMs) / wholeMs
+                                                               : double(timeline.size()) / (sequence.size() * loops);
+  }
+
   // Rendering is the first half of the progress bar, encoding the second one
-  std::vector<std::string> files(options.toFrame - options.fromFrame + 1);
+  std::vector<std::string> files(used.size());
   std::unique_ptr<doc::Image> image(doc::Image::create(doc::IMAGE_RGB, size.w, size.h));
   std::unique_ptr<doc::Image> scaled(doc::Image::create(doc::IMAGE_RGB, size.w * scale, size.h * scale));
   std::vector<uint8_t> png;
@@ -361,6 +421,8 @@ bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Op
   {
     if (canceled())
       return false;
+    if (!used[i])
+      continue;
 
     image->clear(0);
     render.renderSprite(image.get(), sprite, options.fromFrame + doc::frame_t(i));
@@ -379,15 +441,8 @@ bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Op
   }
 
   std::vector<Frame> frames;
-  int64_t totalMs = 0;
-  for (int loop = 0; loop < loops; ++loop)
-  {
-    for (doc::frame_t frame : sequence)
-    {
-      frames.push_back({files[frame - options.fromFrame], std::max(1, sprite->frameDuration(frame))});
-      totalMs += frames.back().duration;
-    }
-  }
+  for (doc::frame_t frame : timeline)
+    frames.push_back({files[frame - options.fromFrame], std::max(1, sprite->frameDuration(frame))});
 
   const fs::path listFile = tempDir.path() / "frames.ffconcat";
   const std::string script = concat_script(frames);
@@ -468,6 +523,37 @@ bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Op
 
   progress(1.0);
   return true;
+}
+
+} // namespace
+
+bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
+                  const Callbacks& callbacks)
+{
+  return encode_video(sprite, ffmpeg, options, callbacks, kMaxVideoFrames);
+}
+
+std::optional<Estimate> estimate_size(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
+                                      const std::function<bool()>& isCanceled)
+{
+  const TempDir tempDir;
+  const fs::path output = tempDir.path() / (options.format == Format::WEBM ? "estimate.webm" : "estimate.mp4");
+  Options sample = options;
+  sample.filename = to_utf8(output);
+
+  // Sample less of the big videos, to not fill the temporary folder just for this
+  const int scale = resolve_scale({sprite->width(), sprite->height()}, options.scale, options.format);
+  const size_t pixels = size_t(sprite->width()) * sprite->height() * scale * scale;
+  const size_t maxFrames = std::clamp(kEstimatePixels / pixels, size_t(2), kEstimateFrames);
+
+  double share = 1.0;
+  if (!encode_video(sprite, ffmpeg, sample, {{}, isCanceled}, maxFrames, &share))
+    return std::nullopt;
+
+  Estimate estimate;
+  estimate.exact = (share >= 1.0);
+  estimate.bytes = uint64_t(fs::file_size(output) / share);
+  return estimate;
 }
 
 } // namespace app::video
