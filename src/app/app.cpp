@@ -56,6 +56,7 @@
 #include "app/ui/workspace.h"
 #include "app/ui_context.h"
 #include "app/util/clipboard.h"
+#include "app/video_export.h"
 #include "base/convert_to.h"
 #include "base/exception.h"
 #include "base/fs.h"
@@ -84,6 +85,48 @@ namespace app
 {
 
 using namespace ui;
+
+namespace
+{
+
+// --export-video <filename>. Throws on failure, so the exit code tells.
+void exportVideo(const Document* doc, const std::string& filename, const std::string& frameTagName,
+                 const std::string& frameRange, int scale)
+{
+  const doc::Sprite* sprite = doc->sprite();
+
+  video::Options options;
+  options.filename = filename;
+  options.format = video::format_from_filename(filename);
+  options.scale = scale;
+  options.toFrame = sprite->lastFrame();
+  if (!frameTagName.empty())
+  {
+    const FrameTag* tag = sprite->frameTags().getByName(frameTagName);
+    if (!tag)
+      throw std::runtime_error("There is no frame tag named " + frameTagName);
+    options.fromFrame = tag->fromFrame();
+    options.toFrame = tag->toFrame();
+    options.aniDir = tag->aniDir();
+  }
+  else if (!frameRange.empty())
+  {
+    std::vector<std::string> range;
+    base::split_string(frameRange, range, ",");
+    if (range.size() < 2)
+      throw std::runtime_error("--frame-range needs two parameters separated by comma (,)");
+    options.fromFrame = base::convert_to<frame_t>(range[0]);
+    options.toFrame = base::convert_to<frame_t>(range[1]);
+  }
+
+  const std::string ffmpeg = video::find_ffmpeg(Preferences::instance().general.ffmpegPath());
+  if (ffmpeg.empty())
+    throw std::runtime_error("Video export needs FFmpeg, which was not found");
+
+  video::export_video(sprite, ffmpeg, options);
+}
+
+} // namespace
 
 class App::CoreModules
 {
@@ -262,6 +305,7 @@ void App::initialize(const AppOptions& options)
     std::string filenameFormat;
     std::string frameTagName;
     std::string frameRange;
+    int videoScale = 0;
 
     // --set key=value pairs seen so far: applied to each --script's
     // storage domain when it runs.
@@ -527,6 +571,23 @@ void App::initialize(const AppOptions& options)
               }
             }
           }
+        }
+        // --video-scale <factor>
+        else if (opt == &options.videoScale())
+        {
+          videoScale = base::convert_to<int>(value.value());
+        }
+        // --export-video <filename>
+        else if (opt == &options.exportVideo())
+        {
+          if (ctx->documents().empty())
+            throw std::runtime_error("A document is needed before --export-video argument");
+
+          if (!importLayerSaveAs.empty() || splitLayersSaveAs || trim || !cropParams.empty())
+            throw std::runtime_error("--export-video can't be combined with --layer, --split-layers, --trim or --crop");
+
+          exportVideo(dynamic_cast<Document*>(ctx->documents().lastAdded()), value.value(), frameTagName, frameRange,
+                      videoScale);
         }
         // --scale <factor>
         else if (opt == &options.scale())

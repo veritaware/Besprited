@@ -68,6 +68,11 @@
             </combobox>
           </hbox>
           <check text="Show full file name path" id="show_full_path" tooltip="Uncheck this option if you would prefer to hide&#10;full path on UI (e.g. useful for live streaming)" />
+          <hbox>
+            <label text="FFmpeg:" />
+            <entry id="ffmpeg_path" maxsize="1024" expansive="true" tooltip="Used to export videos.&#10;Leave empty to search the PATH." />
+            <button id="ffmpeg_browse" text="Browse..." />
+          </hbox>
           <separator horizontal="true" />
           <link id="locate_file" text="Locate Configuration File" />
           <link id="locate_crash_folder" text="Locate Crash Folder" />

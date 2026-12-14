@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <sstream>
@@ -68,8 +69,8 @@ public:
       // Plain `stream >> value` only recognizes "0"/"1" for bool (no
       // boolalpha), silently parsing "true"/"false" as false - several
       // callers worked around this by comparing the raw string instead of
-      // using get_as<bool> at all.
-      return it->second == "true" || it->second == "1";
+      // using get_as<bool> at all. Scripts pass numbers as "1.000000".
+      return it->second == "true" || std::strtod(it->second.c_str(), nullptr) != 0.0;
     }
     else
     {

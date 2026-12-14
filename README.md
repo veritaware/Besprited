@@ -29,6 +29,7 @@ Besprited is a free and open source program for creating and animating 2D sprite
 * Multiple sprites can be edited at once.
 * Opens and saves Aseprite `.ase`/`.aseprite` files (some newer Aseprite features aren't supported yet),
   plus GIF, animated PNG (APNG), PNG sequences, sprite sheets with JSON data, WebP (including animated), QOI, BMP, TGA, PCX, ICO and FLI/FLC.
+  Animations can also be exported as MP4 or WebM video, using an installed [FFmpeg](https://ffmpeg.org/) 5.1 or newer.
 * JavaScript [scripting](SCRIPTING.md) and [themes](#theming) with custom fonts.
 * GPG-signed releases for Windows, macOS (Intel and Apple Silicon) and Linux (AppImage, `.deb`, `.rpm`, `.tar.gz`).
 

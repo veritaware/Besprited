@@ -752,7 +752,7 @@ again:
 
     // does it not have extension? ...we should add the extension
     // selected in the filetype combo-box
-    if (base::get_file_extension(buf).empty())
+    if (base::get_file_extension(buf).empty() && !getSelectedExtension().empty())
     {
       buf += '.';
       buf += getSelectedExtension();

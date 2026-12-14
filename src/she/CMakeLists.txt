@@ -24,6 +24,7 @@ endif()
 list(APPEND SHE_SOURCES
   sdl3/sdl3_clipboard.cpp
   sdl3/sdl3_display.cpp
+  sdl3/sdl3_process.cpp
   sdl3/sdl3_surface.cpp
   sdl3/she.cpp)
 

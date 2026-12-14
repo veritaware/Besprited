@@ -15,6 +15,7 @@
 #include "app/modules/i18n.h"
 #include "app/commands/command.h"
 #include "app/context.h"
+#include "app/file_selector.h"
 #include "app/ini_file.h"
 #include "app/launcher.h"
 #include "app/pref/preferences.h"
@@ -126,6 +127,9 @@ public:
 
     if (m_pref.general.showFullPath())
       showFullPath()->setSelected(true);
+
+    ffmpegPath()->setText(m_pref.general.ffmpegPath());
+    ffmpegBrowse()->Click.connect(base::Bind<void>(&OptionsWindow::onBrowseFfmpeg, this));
 
     grayscaleMethod()->setSelectedItemIndex((int)m_pref.editor.grayscaleMethod());
 
@@ -281,6 +285,7 @@ public:
     m_pref.general.autoshowTimeline(autotimeline()->isSelected());
     m_pref.general.rewindOnStop(rewindOnStop()->isSelected());
     m_pref.general.showFullPath(showFullPath()->isSelected());
+    m_pref.general.ffmpegPath(ffmpegPath()->text());
 
     bool expandOnMouseover = expandMenubarOnMouseover()->isSelected();
     m_pref.general.expandMenubarOnMouseover(expandOnMouseover);
@@ -469,6 +474,14 @@ private:
   }
 
   void onLocateCrashFolder() { app::launcher::open_folder(base::get_file_path(app::memory_dump_filename())); }
+
+  void onBrowseFfmpeg()
+  {
+    const std::string path =
+        app::show_file_selector(i18n("Select FFmpeg"), ffmpegPath()->text(), "", FileSelectorType::Open);
+    if (!path.empty())
+      ffmpegPath()->setText(path);
+  }
 
   void onLocateConfigFile() { app::launcher::open_folder(app::main_config_filename()); }
 

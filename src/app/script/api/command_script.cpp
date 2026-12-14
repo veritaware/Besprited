@@ -32,8 +32,8 @@ public:
 static const char* requiredPermission(const std::string& id)
 {
   using P = app::ScriptPermissions;
-  for (const char* c : {"SaveFile", "SaveFileAs", "SaveFileCopyAs", "ExportSpriteSheet", "RepeatLastExport", "SaveMask",
-                        "SavePalette", "InstallScript"})
+  for (const char* c : {"SaveFile", "SaveFileAs", "SaveFileCopyAs", "ExportSpriteSheet", "ExportVideo",
+                        "RepeatLastExport", "SaveMask", "SavePalette", "InstallScript"})
     if (id == c)
       return P::kFsWrite;
   for (const char* c : {"OpenFile", "LoadMask", "LoadPalette", "ImportSpriteSheet", "RunScript"})
