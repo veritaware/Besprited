@@ -236,7 +236,11 @@ jobs:
         # macos-latest runner images come with this tap pre-added; Homebrew's
         # tap-trust check then warns on every brew invocation since it's untrusted.
         brew untap aws/tap || true
-        brew install autoconf automake libtool gnutls freetype jpeg webp pixman sdl3 sdl3_image tinyxml2 libarchive ninja zlib xmlto dylibbundler imagemagick
+        # Intel has no bottles for new versions, so python@3.15 gets built as a
+        # dependency and fails to link over the runner's other Pythons.
+        brew unlink python@3.14 || true
+        find /usr/local/bin -lname '*/Library/Frameworks/Python.framework/*' -delete
+        brew install autoconf automake libtool freetype jpeg webp pixman sdl3 sdl3_image tinyxml2 libarchive ninja zlib xmlto dylibbundler imagemagick
         pip3 install --break-system-packages dmgbuild
         echo "Building and Installing GifLib"
         export CFLAGS="-Wno-implicit-function-declaration"
