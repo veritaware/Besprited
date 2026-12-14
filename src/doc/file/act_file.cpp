@@ -8,6 +8,7 @@
 #endif
 
 #include "base/fstream_path.h"
+#include "base/serialization.h"
 #include "doc/color.h"
 #include "doc/palette.h"
 
@@ -25,11 +26,6 @@ namespace
 
 constexpr size_t kActColorBytes = 256 * 3;
 constexpr uint16_t kNoTransparentIndex = 0xffff;
-
-uint16_t read_be16(const std::vector<uint8_t>& bytes, size_t offset)
-{
-  return static_cast<uint16_t>((static_cast<uint16_t>(bytes[offset]) << 8) | bytes[offset + 1]);
-}
 
 void write_be16(std::ostream& out, uint16_t value)
 {
@@ -55,9 +51,9 @@ std::shared_ptr<Palette> load_act_file(const char* filename)
   uint16_t transparentIndex = kNoTransparentIndex;
   if (bytes.size() == kActColorBytes + 4)
   {
-    const uint16_t encodedCount = read_be16(bytes, kActColorBytes);
+    const uint16_t encodedCount = base::serialization::big_endian::read16(&bytes[kActColorBytes]);
     count = encodedCount == 0 ? 256 : encodedCount;
-    transparentIndex = read_be16(bytes, kActColorBytes + 2);
+    transparentIndex = base::serialization::big_endian::read16(&bytes[kActColorBytes + 2]);
     if (count > 256 || (transparentIndex != kNoTransparentIndex && transparentIndex >= count))
       return {};
   }

@@ -12,6 +12,7 @@
 
 #include "app/file/file.h"
 #include "base/file_handle.h"
+#include "base/serialization.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -27,6 +28,8 @@
 
 namespace app
 {
+
+using namespace base::serialization;
 
 namespace
 {
@@ -46,24 +49,13 @@ enum BlendOp
   BlendOver
 };
 
-uint32_t read32(const uint8_t* p)
-{
-  return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
-}
-
-void append32(std::vector<uint8_t>& out, uint32_t value)
-{
-  for (int shift = 24; shift >= 0; shift -= 8)
-    out.push_back(uint8_t(value >> shift));
-}
-
 void append_chunk(std::vector<uint8_t>& out, const char* type, std::span<const uint8_t> data)
 {
-  append32(out, uint32_t(data.size()));
+  big_endian::append32(out, uint32_t(data.size()));
   const size_t start = out.size();
   out.insert(out.end(), type, type + 4);
   out.insert(out.end(), data.begin(), data.end());
-  append32(out, uint32_t(crc32(0, out.data() + start, uInt(out.size() - start))));
+  big_endian::append32(out, uint32_t(crc32(0, out.data() + start, uInt(out.size() - start))));
 }
 
 struct FrameControl
@@ -102,13 +94,14 @@ bool read_chunks(std::span<const uint8_t> file, Chunks& chunks)
 
   for (size_t pos = 8; !seenEnd && file.size() - pos >= 12;)
   {
-    const uint32_t length = read32(&file[pos]);
+    const uint32_t length = big_endian::read32(&file[pos]);
     if (length > file.size() - pos - 12)
       break;
 
     const std::string type((const char*)&file[pos + 4], 4);
     const auto data = file.subspan(pos + 8, length);
-    const bool badCrc = uint32_t(crc32(0, &file[pos + 4], uInt(length + 4))) != read32(&file[pos + 8 + length]);
+    const bool badCrc =
+        uint32_t(crc32(0, &file[pos + 4], uInt(length + 4))) != big_endian::read32(&file[pos + 8 + length]);
     pos += 12 + size_t(length);
 
     if (chunks.header.empty())
@@ -137,8 +130,8 @@ bool read_chunks(std::span<const uint8_t> file, Chunks& chunks)
         fail("invalid acTL chunk");
       else
       {
-        chunks.declaredFrames = read32(&data[0]);
-        chunks.plays = int(std::min<uint32_t>(read32(&data[4]), 0x7fffffff));
+        chunks.declaredFrames = big_endian::read32(&data[0]);
+        chunks.plays = int(std::min<uint32_t>(big_endian::read32(&data[4]), 0x7fffffff));
       }
     }
     else if (type == "IDAT")
@@ -149,26 +142,26 @@ bool read_chunks(std::span<const uint8_t> file, Chunks& chunks)
     }
     else if (type == "fcTL" && chunks.animated)
     {
-      if (badCrc || length != 26 || read32(&data[0]) != sequence++)
+      if (badCrc || length != 26 || big_endian::read32(&data[0]) != sequence++)
       {
         fail("invalid fcTL chunk");
         continue;
       }
       FrameControl frame;
-      frame.width = read32(&data[4]);
-      frame.height = read32(&data[8]);
-      frame.x = read32(&data[12]);
-      frame.y = read32(&data[16]);
-      const int num = (data[20] << 8) | data[21];
-      int den = (data[22] << 8) | data[23];
+      frame.width = big_endian::read32(&data[4]);
+      frame.height = big_endian::read32(&data[8]);
+      frame.x = big_endian::read32(&data[12]);
+      frame.y = big_endian::read32(&data[16]);
+      const int num = big_endian::read16(&data[20]);
+      int den = big_endian::read16(&data[22]);
       if (den == 0)
         den = 100;
       frame.duration = int((int64_t(num) * 1000 + den / 2) / den);
       frame.dispose = data[24];
       frame.blend = data[25];
 
-      const uint32_t width = read32(&chunks.header[0]);
-      const uint32_t height = read32(&chunks.header[4]);
+      const uint32_t width = big_endian::read32(&chunks.header[0]);
+      const uint32_t height = big_endian::read32(&chunks.header[4]);
       if (!frame.width || !frame.height || frame.width > width || frame.height > height ||
           frame.x > width - frame.width || frame.y > height - frame.height)
         fail("frame outside the canvas");
@@ -193,7 +186,7 @@ bool read_chunks(std::span<const uint8_t> file, Chunks& chunks)
     }
     else if (type == "fdAT" && chunks.animated)
     {
-      if (badCrc || length < 4 || read32(&data[0]) != sequence++ || !seenData || firstFrameIsDefault ||
+      if (badCrc || length < 4 || big_endian::read32(&data[0]) != sequence++ || !seenData || firstFrameIsDefault ||
           chunks.frames.empty())
         fail("invalid fdAT chunk");
       else
@@ -317,11 +310,8 @@ bool composite_animation(const Chunks& chunks, bool keepIndices, uint8_t clearIn
   {
     const FrameControl& frame = chunks.frames[i];
 
-    for (int b = 0; b < 4; ++b)
-    {
-      header[b] = uint8_t(frame.width >> (24 - 8 * b));
-      header[4 + b] = uint8_t(frame.height >> (24 - 8 * b));
-    }
+    big_endian::write32(&header[0], frame.width);
+    big_endian::write32(&header[4], frame.height);
     file.assign(kSignature, kSignature + 8);
     append_chunk(file, "IHDR", header);
     if (!chunks.palette.empty())
@@ -392,7 +382,7 @@ bool is_apng_file(const std::string& filename)
     if (std::memcmp(header + 4, "acTL", 4) == 0)
       return true;
 
-    const uint32_t length = read32(header);
+    const uint32_t length = big_endian::read32(header);
     if (std::memcmp(header + 4, "IDAT", 4) == 0 || length > 0x7ffffff0 ||
         std::fseek(fp, long(length) + 4, SEEK_CUR) != 0)
       break;
@@ -411,8 +401,8 @@ bool decode_apng(std::span<const uint8_t> file, bool oneFrame, ApngImage& image,
     return false;
   }
 
-  const uint32_t width = read32(&chunks.header[0]);
-  const uint32_t height = read32(&chunks.header[4]);
+  const uint32_t width = big_endian::read32(&chunks.header[0]);
+  const uint32_t height = big_endian::read32(&chunks.header[4]);
   const int colorType = chunks.header[9];
   if (!width || !height || width > uint32_t(kMaxFileImageDimension) || height > uint32_t(kMaxFileImageDimension))
   {

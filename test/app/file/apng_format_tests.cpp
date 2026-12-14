@@ -12,6 +12,7 @@
 #include "app/file/apng_options.h"
 #include "app/file/file.h"
 #include "base/fs.h"
+#include "base/serialization.h"
 #include "doc/doc.h"
 
 #include <algorithm>
@@ -22,6 +23,7 @@
 #include <zlib.h>
 
 using namespace app;
+using base::serialization::big_endian::append32;
 using Bytes = std::vector<uint8_t>;
 
 namespace
@@ -141,12 +143,6 @@ color_t indexed_color(int f, int x, int y)
 
 //////////////////////////////////////////////////////////////////////
 // Hand-made files, for what our encoder doesn't write
-
-void append32(Bytes& out, uint32_t value)
-{
-  for (int shift = 24; shift >= 0; shift -= 8)
-    out.push_back(uint8_t(value >> shift));
-}
 
 void chunk(Bytes& out, const std::string& type, const Bytes& data)
 {

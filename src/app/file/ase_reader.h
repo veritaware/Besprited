@@ -7,6 +7,7 @@
 #pragma once
 
 #include "base/exception.h"
+#include "base/serialization.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -67,14 +68,14 @@ public:
   {
     uint8_t bytes[2];
     read(bytes, sizeof(bytes));
-    return uint16_t(bytes[0]) | (uint16_t(bytes[1]) << 8);
+    return base::serialization::little_endian::read16(bytes);
   }
 
   uint32_t dword()
   {
     uint8_t bytes[4];
     read(bytes, sizeof(bytes));
-    return uint32_t(bytes[0]) | (uint32_t(bytes[1]) << 8) | (uint32_t(bytes[2]) << 16) | (uint32_t(bytes[3]) << 24);
+    return base::serialization::little_endian::read32(bytes);
   }
 
   void skip(size_t size)

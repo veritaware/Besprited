@@ -23,6 +23,7 @@
 #include "base/file_handle.h"
 #include "base/fs.h"
 #include "base/path.h"
+#include "base/serialization.h"
 #include "base/string.h"
 #include "doc/doc.h"
 #include "render/render.h"
@@ -42,6 +43,7 @@ namespace app
 {
 
 using namespace base;
+using namespace base::serialization;
 
 namespace
 {
@@ -97,11 +99,7 @@ public:
     m_output.insert(m_output.end(), bytes, bytes + size);
   }
 
-  void u32(uint32_t value)
-  {
-    const uint8_t bytes[4] = {uint8_t(value >> 24), uint8_t(value >> 16), uint8_t(value >> 8), uint8_t(value)};
-    raw(bytes, 4);
-  }
+  void u32(uint32_t value) { big_endian::append32(m_output, value); }
 
   // Writes a chunk, optionally with a sequence number before the data.
   void chunk(const char* type, const uint8_t* data, size_t size, const uint32_t* sequence = nullptr)
@@ -111,8 +109,8 @@ public:
     raw(type, 4);
     if (sequence)
     {
-      const uint32_t n = *sequence;
-      const uint8_t bytes[4] = {uint8_t(n >> 24), uint8_t(n >> 16), uint8_t(n >> 8), uint8_t(n)};
+      uint8_t bytes[4];
+      big_endian::write32(bytes, *sequence);
       crc = crc32(crc, bytes, 4);
       raw(bytes, 4);
     }
@@ -139,8 +137,7 @@ std::vector<PngChunk> split_chunks(const std::vector<uint8_t>& png)
   std::vector<PngChunk> chunks;
   for (size_t pos = 8; pos + 12 <= png.size();)
   {
-    const size_t size =
-        (size_t(png[pos]) << 24) | (size_t(png[pos + 1]) << 16) | (size_t(png[pos + 2]) << 8) | size_t(png[pos + 3]);
+    const size_t size = big_endian::read32(&png[pos]);
     chunks.push_back({&png[pos + 4], &png[pos + 8], size});
     pos += 12 + size;
   }
@@ -450,11 +447,8 @@ bool ApngFormat::onSave(FileOp* fop)
         {
           const int plays = static_cast<ApngOptions*>(fop->sequenceGetFormatOptions().get())->plays();
           uint8_t acTL[8];
-          for (int i = 0; i < 4; ++i)
-          {
-            acTL[i] = uint8_t(uint32_t(nframes) >> (24 - 8 * i));
-            acTL[4 + i] = uint8_t(uint32_t(plays) >> (24 - 8 * i));
-          }
+          big_endian::write32(&acTL[0], uint32_t(nframes));
+          big_endian::write32(&acTL[4], uint32_t(plays));
           writer.chunk("acTL", acTL, sizeof(acTL));
         }
       }
@@ -469,13 +463,10 @@ bool ApngFormat::onSave(FileOp* fop)
       const uint32_t values[5] = {sequence++, uint32_t(bounds.w), uint32_t(bounds.h), uint32_t(bounds.x),
                                   uint32_t(bounds.y)};
       for (int v = 0; v < 5; ++v)
-        for (int i = 0; i < 4; ++i)
-          fcTL[4 * v + i] = uint8_t(values[v] >> (24 - 8 * i));
+        big_endian::write32(&fcTL[4 * v], values[v]);
       const int duration = MID(0, sprite->frameDuration(frame), 0xffff);
-      fcTL[20] = uint8_t(duration >> 8);
-      fcTL[21] = uint8_t(duration);
-      fcTL[22] = uint8_t(1000 >> 8);
-      fcTL[23] = uint8_t(1000 & 0xff);
+      big_endian::write16(&fcTL[20], uint16_t(duration));
+      big_endian::write16(&fcTL[22], 1000);
       writer.chunk("fcTL", fcTL, sizeof(fcTL));
     }
 
