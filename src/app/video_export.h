@@ -39,6 +39,16 @@ constexpr int kMinBitrate = 10; // kbit/s
 constexpr int kDefaultBitrate = 1000;
 constexpr int kMaxBitrate = 100000;
 
+// Encoding time against file size
+enum class Speed
+{
+  VERY_FAST,
+  FAST,
+  MEDIUM,
+  SLOW,
+  VERY_SLOW,
+};
+
 struct Options
 {
   std::string filename; // UTF-8
@@ -48,7 +58,8 @@ struct Options
   int quality = kDefaultQuality; // 1-100, for constant quality
   int bitrate = 0;               // kbit/s, replaces the constant quality if not 0
   bool lossless = false;         // Ignores quality and bitrate
-  bool alpha = false;            // WebM only
+  Speed speed = Speed::SLOW;
+  bool alpha = false; // WebM only
   doc::color_t background = doc::rgba(0, 0, 0, 255);
   doc::frame_t fromFrame = 0;
   doc::frame_t toFrame = 0;
@@ -62,6 +73,9 @@ struct Frame
 };
 
 Format format_from_filename(const std::string& filename);
+
+// Takes "veryfast", "fast", "medium", "slow" or "veryslow".
+std::optional<Speed> parse_speed(const std::string& name);
 
 // Returns the scale factor to use: the requested one (or, for 0, the smallest
 // one making the short side at least 512 pixels), rounded up to an even number
@@ -99,16 +113,10 @@ struct Callbacks
 bool export_video(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
                   const Callbacks& callbacks = {});
 
-struct Estimate
-{
-  uint64_t bytes = 0;
-  bool exact = false; // False if extrapolated from the first frames
-};
+// Playback time of the whole video in milliseconds, loops included.
+int64_t video_duration(const doc::Sprite* sprite, const Options& options);
 
-// Encodes the video (only its beginning if it's long) into a temporary file to
-// know its size, ignoring options.filename. Returns nothing if it was canceled,
-// and throws std::runtime_error on failure.
-std::optional<Estimate> estimate_size(const doc::Sprite* sprite, const std::string& ffmpeg, const Options& options,
-                                      const std::function<bool()>& isCanceled = {});
+// Size in bytes that the target bitrate asks for. The encoder may need less.
+uint64_t estimate_bitrate_size(const doc::Sprite* sprite, const Options& options);
 
 } // namespace app::video

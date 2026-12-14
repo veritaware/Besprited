@@ -23,15 +23,15 @@
       <label text="Loops:" />
       <entry id="loops" text="1" maxsize="3" disallowNegative="true" />
 
-      <label text="Encoding:" />
-      <combobox id="encoding">
+      <hbox />
+      <check id="advanced" text="Advanced" />
+
+      <label id="encoding_label" text="Encoding:" tooltip="Lossless: bigger files that fewer players and sites can open." />
+      <combobox id="encoding" tooltip="Lossless: bigger files that fewer players and sites can open.">
         <listitem text="Constant quality" value="0" />
         <listitem text="Target bitrate" value="1" />
         <listitem text="Lossless" value="2" />
       </combobox>
-
-      <hbox id="lossless_spacer" />
-      <label id="lossless_hint" text="Bigger files that fewer players and sites can open." />
 
       <label id="quality_label" text="Quality:" />
       <slider id="quality" min="1" max="100" />
@@ -39,14 +39,23 @@
       <label id="bitrate_label" text="Bitrate (kbit/s):" />
       <entry id="bitrate" text="1000" maxsize="6" disallowNegative="true" tooltip="Simple animations need less and end up smaller." />
 
+      <label id="speed_label" text="Compression speed:" tooltip="Slower speeds make smaller files." />
+      <combobox id="speed">
+        <listitem text="Very fast" value="0" />
+        <listitem text="Fast" value="1" />
+        <listitem text="Medium" value="2" />
+        <listitem text="Slow" value="3" />
+        <listitem text="Very slow" value="4" />
+      </combobox>
+
       <hbox />
       <check id="alpha" text="Transparent background" />
 
       <label id="background_label" text="Background:" />
       <box horizontal="true" id="background_placeholder" /><!-- custom widget -->
 
-      <label text="Estimated size:" />
-      <label id="estimated_size" text="" minwidth="120" />
+      <label id="estimated_label" text="Estimated size:" />
+      <label id="estimated_size" text="" minwidth="120" tooltip="Simple animations need less and end up smaller." />
 
       <hbox cell_hspan="2">
         <boxfiller />

@@ -36,11 +36,7 @@
 #include "export_video.xml.h"
 #include "ffmpeg_missing.xml.h"
 
-#include <atomic>
-#include <memory>
-#include <optional>
 #include <stdexcept>
-#include <thread>
 
 namespace app
 {
@@ -155,57 +151,12 @@ enum Encoding
   kLossless,
 };
 
-// Estimates the size of the video in a background thread.
-class SizeEstimator
-{
-public:
-  SizeEstimator(const doc::Sprite* sprite, const std::string& ffmpeg, const video::Options& options)
-    : m_thread(
-          [this, sprite, ffmpeg, options]
-          {
-            try
-            {
-              m_estimate = video::estimate_size(sprite, ffmpeg, options, [this] { return m_cancel.load(); });
-            }
-            catch (const std::exception&)
-            {
-              // Shown as an unknown size, the export reports the error
-            }
-            m_done = true;
-          })
-  {
-  }
-
-  void cancel() { m_cancel = true; }
-
-  // Waits for the thread, so destroy it on the UI thread only once done
-  ~SizeEstimator()
-  {
-    cancel();
-    m_thread.join();
-  }
-
-  bool done() const { return m_done; }
-
-  // Only valid once done
-  const std::optional<video::Estimate>& estimate() const { return m_estimate; }
-
-private:
-  std::atomic<bool> m_cancel{false};
-  std::atomic<bool> m_done{false};
-  std::optional<video::Estimate> m_estimate;
-  std::thread m_thread; // Initialized after the members it uses
-};
-
 class ExportVideoWindow : public app::gen::ExportVideo
 {
 public:
-  ExportVideoWindow(const Context* context, const Document* doc, const DocumentPreferences& docPref,
-                    const std::string& ffmpeg)
+  ExportVideoWindow(const Context* context, const Document* doc, const DocumentPreferences& docPref)
     : m_context(context)
     , m_sprite(doc->sprite())
-    , m_ffmpeg(ffmpeg)
-    , m_estimateTimer(100, this)
     , m_background(new ColorButton(docPref.videoExport.background(), IMAGE_RGB))
   {
     m_filename = docPref.videoExport.filename();
@@ -250,19 +201,19 @@ public:
                                                                         : kConstantQuality);
     quality()->setValue(MID(1, docPref.videoExport.quality(), 100));
     bitrate()->setTextf("%d", docPref.videoExport.bitrate());
+    speed()->setSelectedItemIndex(MID(0, docPref.videoExport.speed(), int(video::Speed::VERY_SLOW)));
+    advanced()->setSelected(docPref.videoExport.advanced());
     alpha()->setSelected(docPref.videoExport.alpha());
     backgroundPlaceholder()->addChild(m_background);
 
     videoFormat()->Change.connect(base::Bind<void>(&ExportVideoWindow::onFormatChange, this));
     videoScale()->Change.connect(base::Bind<void>(&ExportVideoWindow::updateWidgets, this));
     alpha()->Click.connect(base::Bind<void>(&ExportVideoWindow::updateWidgets, this));
+    advanced()->Click.connect(base::Bind<void>(&ExportVideoWindow::updateWidgets, this));
     encoding()->Change.connect(base::Bind<void>(&ExportVideoWindow::updateWidgets, this));
-    frames()->Change.connect(base::Bind<void>(&ExportVideoWindow::requestEstimate, this));
-    quality()->Change.connect(base::Bind<void>(&ExportVideoWindow::requestEstimate, this));
-    bitrate()->Change.connect(base::Bind<void>(&ExportVideoWindow::requestEstimate, this));
-    loops()->Change.connect(base::Bind<void>(&ExportVideoWindow::requestEstimate, this));
-    m_background->Change.connect(base::Bind<void>(&ExportVideoWindow::requestEstimate, this));
-    m_estimateTimer.Tick.connect(base::Bind<void>(&ExportVideoWindow::onEstimateTick, this));
+    frames()->Change.connect(base::Bind<void>(&ExportVideoWindow::updateEstimate, this));
+    bitrate()->Change.connect(base::Bind<void>(&ExportVideoWindow::updateEstimate, this));
+    loops()->Change.connect(base::Bind<void>(&ExportVideoWindow::updateEstimate, this));
     outputFile()->Click.connect(base::Bind<void>(&ExportVideoWindow::onOutputFile, this));
     exportButton()->Click.connect(base::Bind<void>(&ExportVideoWindow::onExport, this));
 
@@ -276,6 +227,8 @@ public:
   const doc::FrameTag* tagValue() const { return m_tags[frames()->getSelectedItemIndex()]; }
   int scaleValue() const { return videoScale()->getSelectedItemIndex(); }
   int loopsValue() const { return MID(1, loops()->textInt(), video::kMaxLoops); }
+  bool advancedValue() const { return advanced()->isSelected(); }
+  int speedValue() const { return speed()->getSelectedItemIndex(); }
   bool losslessValue() const { return encoding()->getSelectedItemIndex() == kLossless; }
   bool useBitrateValue() const { return encoding()->getSelectedItemIndex() == kTargetBitrate; }
   int qualityValue() const { return quality()->getValue(); }
@@ -294,9 +247,14 @@ public:
     options.format = formatValue();
     options.scale = scaleValue();
     options.loops = loopsValue();
-    options.quality = qualityValue();
-    options.bitrate = useBitrateValue() ? bitrateValue() : 0;
-    options.lossless = losslessValue();
+    // Hidden settings keep their defaults
+    if (advancedValue())
+    {
+      options.quality = qualityValue();
+      options.bitrate = useBitrateValue() ? bitrateValue() : 0;
+      options.lossless = losslessValue();
+      options.speed = video::Speed(speedValue());
+    }
     options.alpha = alphaValue();
     options.background = to_rgb(backgroundValue());
     set_frame_range(options, m_context, m_sprite, framesValue(), tagValue());
@@ -344,12 +302,19 @@ private:
     const bool background = !(webm && alphaValue());
 
     alpha()->setVisible(webm);
-    losslessSpacer()->setVisible(losslessValue());
-    losslessHint()->setVisible(losslessValue());
-    qualityLabel()->setVisible(encoding()->getSelectedItemIndex() == kConstantQuality);
-    quality()->setVisible(encoding()->getSelectedItemIndex() == kConstantQuality);
-    bitrateLabel()->setVisible(useBitrateValue());
-    bitrate()->setVisible(useBitrateValue());
+    const bool advanced = advancedValue();
+    const int mode = encoding()->getSelectedItemIndex();
+    const bool bitrateMode = (advanced && mode == kTargetBitrate);
+    encodingLabel()->setVisible(advanced);
+    encoding()->setVisible(advanced);
+    qualityLabel()->setVisible(advanced && mode == kConstantQuality);
+    quality()->setVisible(advanced && mode == kConstantQuality);
+    bitrateLabel()->setVisible(bitrateMode);
+    bitrate()->setVisible(bitrateMode);
+    speedLabel()->setVisible(advanced);
+    speed()->setVisible(advanced);
+    estimatedLabel()->setVisible(bitrateMode);
+    estimatedSize()->setVisible(bitrateMode);
     backgroundLabel()->setVisible(background);
     backgroundPlaceholder()->setVisible(background);
 
@@ -357,55 +322,24 @@ private:
     const int scale = video::resolve_scale(size, scaleValue(), formatValue());
     videoSize()->setTextf("%dx%d", size.w * scale, size.h * scale);
     outputFile()->setText(base::get_file_name(m_filename));
-    requestEstimate();
+    updateEstimate();
 
     moveWindow(gfx::Rect(origin(), sizeHint()));
     layout();
     invalidate();
   }
 
-  // Waits for the settings to stop changing before estimating again
-  void requestEstimate()
+  void updateEstimate()
   {
-    // The old estimate is dropped once its thread ends, joining it now could freeze the dialog
-    if (m_estimator)
-      m_estimator->cancel();
-    estimatedSize()->setText(i18n("Estimating..."));
-    m_ticksToEstimate = 4;
-    m_estimateTimer.start();
-  }
-
-  void onEstimateTick()
-  {
-    const bool outdated = (m_ticksToEstimate > 0);
-    if (outdated)
-      --m_ticksToEstimate;
-
-    if (m_estimator)
+    if (advancedValue() && useBitrateValue())
     {
-      if (!m_estimator->done())
-        return;
-
-      if (!outdated)
-      {
-        const auto& estimate = m_estimator->estimate();
-        estimatedSize()->setText(!estimate ? i18n("Unknown")
-                                           : (estimate->exact ? "" : "~") +
-                                                 base::get_pretty_memory_size(std::size_t(estimate->bytes)));
-        m_estimateTimer.stop();
-      }
-      m_estimator.reset();
+      const uint64_t bytes = video::estimate_bitrate_size(m_sprite, options());
+      estimatedSize()->setText("~" + base::get_pretty_memory_size(std::size_t(bytes)));
     }
-    else if (m_ticksToEstimate == 0)
-      m_estimator = std::make_unique<SizeEstimator>(m_sprite, m_ffmpeg, options());
   }
 
   const Context* m_context;
   const Sprite* m_sprite;
-  std::string m_ffmpeg;
-  ui::Timer m_estimateTimer;
-  int m_ticksToEstimate = 0;
-  std::unique_ptr<SizeEstimator> m_estimator;
   ColorButton* m_background;
   std::string m_filename;
   std::vector<std::string> m_frameValues;
@@ -473,6 +407,7 @@ std::vector<CommandParamInfo> ExportVideoCommand::onDescribeParams() const
       {param::kLoops, "Number of times the animation is repeated.", false, "1"},
       {param::kQuality, "Quality from 1 to 100.", false, "75"},
       {param::kBitrate, "Target bitrate in kbit/s, instead of the constant quality.", false, "0"},
+      {param::kPreset, "Compression speed: veryfast, fast, medium, slow or veryslow.", false, "slow"},
       {param::kLossless, "Encode without loss (1 or 0).", false, "0"},
       {param::kAlpha, "Keep the transparency, WebM only (1 or 0).", false, "0"},
       {param::kAskOverwrite, "Without the dialog, ask before overwriting the file (1 or 0).", false, "1"},
@@ -500,7 +435,7 @@ void ExportVideoCommand::onExecute(Context* context)
 
   if (useUI)
   {
-    ExportVideoWindow window(context, document, docPref, ffmpeg);
+    ExportVideoWindow window(context, document, docPref);
     window.openWindowInForeground();
     if (!window.ok())
       return;
@@ -509,6 +444,8 @@ void ExportVideoCommand::onExecute(Context* context)
     docPref.videoExport.frameTag(window.framesValue());
     docPref.videoExport.scale(window.scaleValue());
     docPref.videoExport.loops(window.loopsValue());
+    docPref.videoExport.advanced(window.advancedValue());
+    docPref.videoExport.speed(window.speedValue());
     docPref.videoExport.lossless(window.losslessValue());
     docPref.videoExport.quality(window.qualityValue());
     docPref.videoExport.useBitrate(window.useBitrateValue());
@@ -539,6 +476,14 @@ void ExportVideoCommand::onExecute(Context* context)
     if (m_params.has_param(param::kBitrate))
       options.bitrate = m_params.get_as<int>(param::kBitrate);
     options.lossless = m_params.get_as<bool>(param::kLossless);
+    const std::string preset = m_params.get(param::kPreset);
+    if (!preset.empty())
+    {
+      const auto speed = video::parse_speed(preset);
+      if (!speed)
+        throw std::runtime_error(i18n("Unknown compression speed") + ": " + preset);
+      options.speed = *speed;
+    }
     options.alpha = m_params.get_as<bool>(param::kAlpha);
     options.format = video::format_from_filename(options.filename);
     set_frame_range(options, context, sprite, m_params.get(param::kFrameTag), nullptr);

@@ -160,6 +160,27 @@ TEST(VideoExport, QualityAndBitrate)
   }
 }
 
+TEST(VideoExport, CompressionSpeed)
+{
+  EXPECT_EQ(video::Speed::VERY_SLOW, video::parse_speed("veryslow"));
+  EXPECT_FALSE(video::parse_speed("-y").has_value());
+
+  const auto args = [](video::Speed speed, video::Format format)
+  {
+    video::Options options;
+    options.speed = speed;
+    options.format = format;
+    return video::ffmpeg_arguments("ffmpeg", "list", "out", options);
+  };
+  const auto cpuUsed = [](const std::vector<std::string>& list)
+  { return std::find(list.begin(), list.end(), "-cpu-used") != list.end(); };
+
+  EXPECT_TRUE(has(args(video::Speed::SLOW, video::Format::MP4), "-preset", "slow"));
+  EXPECT_TRUE(has(args(video::Speed::VERY_FAST, video::Format::MP4), "-preset", "veryfast"));
+  EXPECT_FALSE(cpuUsed(args(video::Speed::SLOW, video::Format::WEBM)));
+  EXPECT_TRUE(has(args(video::Speed::VERY_FAST, video::Format::WEBM), "-cpu-used", "5"));
+}
+
 TEST(VideoExport, ParseProgress)
 {
   EXPECT_EQ(353000, video::parse_progress("out_time_us=353000"));
@@ -211,39 +232,23 @@ TEST(VideoExport, ExportsWithFfmpegIfAvailable)
   }
 }
 
-TEST(VideoExport, EstimatesTheSize)
+TEST(VideoExport, EstimatesTheBitrateSize)
 {
-  const std::string ffmpeg = she::find_executable("ffmpeg");
-  if (ffmpeg.empty())
-    GTEST_SKIP() << "ffmpeg is needed";
-
   app::Context ctx;
-  doc::Document* doc = ctx.documents().add(16, 16, doc::ColorMode::RGB);
+  doc::Document* doc = ctx.documents().add(8, 8, doc::ColorMode::RGB);
   Sprite* sprite = doc->sprite();
+  sprite->setTotalFrames(frame_t(3));
+  sprite->setFrameDuration(0, 100);
+  sprite->setFrameDuration(1, 200);
+  sprite->setFrameDuration(2, 300);
 
   video::Options options;
-  options.filename = "video_export_estimate.mp4";
-  options.scale = 2;
-  options.loops = 3;
-
-  // Short videos are encoded completely
-  auto estimate = video::estimate_size(sprite, ffmpeg, options);
-  ASSERT_TRUE(estimate.has_value());
-  EXPECT_TRUE(estimate->exact);
-  EXPECT_FALSE(base::is_file(options.filename));
-  ASSERT_TRUE(video::export_video(sprite, ffmpeg, options));
-  EXPECT_EQ(base::file_size(options.filename), estimate->bytes);
-  base::delete_file(options.filename);
-
-  options.loops = video::kMaxLoops + 1;
-  sprite->setTotalFrames(frame_t(3));
   options.toFrame = sprite->lastFrame();
-  estimate = video::estimate_size(sprite, ffmpeg, options);
-  ASSERT_TRUE(estimate.has_value());
-  EXPECT_FALSE(estimate->exact);
-  EXPECT_GT(estimate->bytes, 0u);
-
-  EXPECT_FALSE(video::estimate_size(sprite, ffmpeg, options, [] { return true; }).has_value());
+  options.aniDir = AniDir::PING_PONG;
+  options.loops = 2;
+  options.bitrate = 1000;
+  EXPECT_EQ(1600, video::video_duration(sprite, options));
+  EXPECT_EQ(200000u, video::estimate_bitrate_size(sprite, options));
 }
 
 TEST(VideoExport, CancelAndFailureKeepTheExistingFile)
