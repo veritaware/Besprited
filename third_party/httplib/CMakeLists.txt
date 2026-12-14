@@ -24,11 +24,6 @@ if(OpenSSL_FOUND)
   if(WIN32)
     target_link_libraries(httplib PUBLIC crypt32)
   endif()
-  # Trust the Keychain: a bundled OpenSSL's own cert paths don't exist on users' Macs
-  if(APPLE)
-    target_compile_definitions(httplib PUBLIC CPPHTTPLIB_USE_CERTS_FROM_MACOSX_KEYCHAIN)
-    target_link_libraries(httplib PUBLIC "-framework CoreFoundation" "-framework Security")
-  endif()
 elseif(NOT EMSCRIPTEN)
   # the web build never links httplib, so only warn for native builds
   message(WARNING "OpenSSL not found: script fetch() on https URLs will fail at runtime")

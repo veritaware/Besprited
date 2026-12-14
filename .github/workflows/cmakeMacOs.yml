@@ -38,6 +38,7 @@ jobs:
     - name: Prepare release version
       run: |
         sed -i '' "s/\"local build\"/\"${{ steps.commit.outputs.short_hash }}\"/g" src/config.h
+        /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 26.0" packaging/macos/Info.plist
         if [ "${{ steps.check_tag.outputs.has_tag }}" = "true" ]; then
           VER="${{ steps.check_tag.outputs.version }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" packaging/macos/Info.plist
@@ -225,6 +226,7 @@ jobs:
     - name: Prepare release version
       run: |
         sed -i '' "s/\"local build\"/\"${{ steps.commit.outputs.short_hash }}\"/g" src/config.h
+        /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 15.0" packaging/macos/Info.plist
         if [ "${{ steps.check_tag.outputs.has_tag }}" = "true" ]; then
           VER="${{ steps.check_tag.outputs.version }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" packaging/macos/Info.plist
