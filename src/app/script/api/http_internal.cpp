@@ -114,6 +114,12 @@ app::TaskHandle httpFetch(const std::string& url, const std::string& methodIn, c
   else
     parseError = "Invalid URL";
 
+#if defined(__APPLE__) && defined(CPPHTTPLIB_OPENSSL_SUPPORT)
+  // The bundled OpenSSL's own cert paths don't exist on users' Macs.
+  if (cli)
+    cli->set_ca_cert_path("/etc/ssl/cert.pem");
+#endif
+
   return app::TaskManager::instance().addTask<HttpResult>(
       [cli, path, method, body, isBinaryBody, headers, parseError]
       {

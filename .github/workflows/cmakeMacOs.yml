@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-arm64:
-    runs-on: macos-latest
+    runs-on: macos-26
     if: ${{ !contains(github.event.head_commit.message, 'NO_SW_CHANGE') && !contains(github.event.pull_request.body, 'NO_SW_CHANGE') }}
     steps:
     - uses: actions/checkout@v7
@@ -38,6 +38,7 @@ jobs:
     - name: Prepare release version
       run: |
         sed -i '' "s/\"local build\"/\"${{ steps.commit.outputs.short_hash }}\"/g" src/config.h
+        /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 26.0" packaging/macos/Info.plist
         if [ "${{ steps.check_tag.outputs.has_tag }}" = "true" ]; then
           VER="${{ steps.check_tag.outputs.version }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" packaging/macos/Info.plist
@@ -49,7 +50,7 @@ jobs:
         # macos-latest runner images come with this tap pre-added; Homebrew's
         # tap-trust check then warns on every brew invocation since it's untrusted.
         brew untap aws/tap || true
-        brew install autoconf automake libtool gnutls freetype jpeg webp pixman sdl3 sdl3_image tinyxml2 libarchive ninja zlib xmlto dylibbundler imagemagick
+        brew install autoconf automake libtool freetype jpeg webp pixman sdl3 sdl3_image tinyxml2 libarchive ninja zlib xmlto dylibbundler imagemagick
         pip3 install --break-system-packages dmgbuild
         echo "Building and Installing GifLib"
         export CFLAGS="-Wno-implicit-function-declaration"
@@ -76,13 +77,13 @@ jobs:
             -DRELEASE_TAG=ON \
             -DRELEASE_VERSION="${{ steps.check_tag.outputs.version }}" \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
             -DCMAKE_OSX_SYSROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
         else
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMACOS_APP_BUNDLE=ON \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
             -DCMAKE_OSX_SYSROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
         fi
     - name: Build the binaries
@@ -225,6 +226,7 @@ jobs:
     - name: Prepare release version
       run: |
         sed -i '' "s/\"local build\"/\"${{ steps.commit.outputs.short_hash }}\"/g" src/config.h
+        /usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 15.0" packaging/macos/Info.plist
         if [ "${{ steps.check_tag.outputs.has_tag }}" = "true" ]; then
           VER="${{ steps.check_tag.outputs.version }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VER" packaging/macos/Info.plist
@@ -233,26 +235,19 @@ jobs:
         fi
     - name: Prepare environment and install dependencies
       run: |
-        # macos-latest runner images come with this tap pre-added; Homebrew's
-        # tap-trust check then warns on every brew invocation since it's untrusted.
-        brew untap aws/tap || true
-        brew install autoconf automake libtool gnutls freetype jpeg webp pixman sdl3 sdl3_image tinyxml2 libarchive ninja zlib xmlto dylibbundler imagemagick
-        pip3 install --break-system-packages dmgbuild
-        echo "Building and Installing GifLib"
-        export CFLAGS="-Wno-implicit-function-declaration"
-        curl -L https://sourceforge.net/projects/giflib/files/giflib-4.x/giflib-4.2.3.tar.gz/download --output giflib.tar.gz
-        tar -xvf giflib.tar.gz
-        cd giflib-4.2.3/
-        ./configure
-        sudo make install -j4
-        cd ..
-        echo "Building and installing LibPNG"
-        git clone https://github.com/glennrp/libpng -b v1.6.50 --recursive
-        cd libpng/
-        ./configure
-        make all -j4
-        sudo make install
-        cd ..
+        # Homebrew has no Intel bottles anymore, MacPorts still ships binaries.
+        PKG=MacPorts-2.12.7-15-Sequoia.pkg
+        curl -fsSLO "https://github.com/macports/macports-base/releases/download/v2.12.7/$PKG"
+        echo "87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63  $PKG" | shasum -a 256 -c -
+        sudo installer -pkg "$PKG" -target /
+        rm "$PKG"
+        sudo /opt/local/bin/port -N sync
+        # No -b: ports without an Intel binary yet are built from source. ninja is
+        # preinstalled, and ImageMagick's dependencies would add many such builds.
+        sudo /opt/local/bin/port -N install SDL3 SDL3_image dylibbundler freetype giflib \
+          libarchive libjpeg-turbo libpixman libpng openssl pkgconfig tinyxml2 webp zlib
+        echo /opt/local/bin >> "$GITHUB_PATH"
+        python3 -m pip install --break-system-packages dmgbuild pillow
         plutil packaging/macos/Info.plist
     - name: Generate Makefiles
       run: |
@@ -260,16 +255,24 @@ jobs:
         if [ "${{ steps.check_tag.outputs.has_tag }}" = "true" ]; then
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMACOS_APP_BUNDLE=ON \
+            -DCMAKE_PREFIX_PATH=/opt/local \
+            -DCMAKE_IGNORE_PREFIX_PATH=/usr/local \
+            -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
+            -DLibArchive_INCLUDE_DIR=/opt/local/include \
             -DRELEASE_TAG=ON \
             -DRELEASE_VERSION="${{ steps.check_tag.outputs.version }}" \
             -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_OSX_SYSROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
         else
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DMACOS_APP_BUNDLE=ON \
+            -DCMAKE_PREFIX_PATH=/opt/local \
+            -DCMAKE_IGNORE_PREFIX_PATH=/usr/local \
+            -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
+            -DLibArchive_INCLUDE_DIR=/opt/local/include \
             -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_OSX_SYSROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
         fi
     - name: Build the binaries
@@ -281,13 +284,14 @@ jobs:
     - name: Generate .icns file
       run: |
         mkdir besprited.iconset
-        for spec in 16:icon_16x16 32:icon_16x16@2x 32:icon_32x32 64:icon_32x32@2x \
-                    128:icon_128x128 256:icon_128x128@2x 256:icon_256x256 512:icon_256x256@2x \
-                    512:icon_512x512 1024:icon_512x512@2x; do
-          size=${spec%%:*}
-          name=${spec#*:}
-          magick packaging/desktop/icons/besprited16.png -filter Point -resize "${size}x${size}" "besprited.iconset/${name}.png"
-        done
+        python3 - <<'EOF'
+        from PIL import Image
+        src = Image.open("packaging/desktop/icons/besprited16.png").convert("RGBA")
+        for size in (16, 32, 128, 256, 512):
+            for scale, suffix in ((1, ""), (2, "@2x")):
+                px = size * scale
+                src.resize((px, px), Image.NEAREST).save(f"besprited.iconset/icon_{size}x{size}{suffix}.png")
+        EOF
         iconutil -c icns -o besprited.icns besprited.iconset
         rm -R besprited.iconset
     - name: Create Apple Bundle
@@ -315,7 +319,7 @@ jobs:
         echo "Manually bundling libSDL3.dylib..."
         # dylibbundler may skip libSDL3 (e.g. when it is loaded indirectly rather than
         # via LC_LOAD_DYLIB), so make sure it is bundled explicitly.
-        cp -L "$(brew --prefix sdl3)/lib/libSDL3.dylib" bundle/Besprited.app/Contents/libs/libSDL3.dylib
+        cp -L /opt/local/lib/libSDL3.dylib bundle/Besprited.app/Contents/libs/libSDL3.dylib
         install_name_tool -id "@rpath/libSDL3.dylib" bundle/Besprited.app/Contents/libs/libSDL3.dylib
         echo "RPATH entries after dylibbundler:"
         otool -l bundle/Besprited.app/Contents/MacOS/Besprited | grep -A2 LC_RPATH || echo "No RPATH entries found"
