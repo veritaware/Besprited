@@ -12,6 +12,8 @@
 #include <webp/decode.h>
 #include <webp/encode.h>
 
+#include <optional>
+
 namespace app
 {
 // Data for WebP files
@@ -30,6 +32,11 @@ public:
   int getMethod() { return m_method; }
   WebPImageHint getImageHint() { return m_image_hint; }
   WebPPreset getImagePreset() { return m_image_preset; }
+  // Save multiple frames as one animation instead of a numbered sequence.
+  bool animated() const { return m_animated; }
+  // Number of times the animation is played, 0 = forever.
+  int plays() const { return m_plays.value_or(0); }
+  bool hasPlays() const { return m_plays.has_value(); }
 
   void setLossless(int lossless) { m_lossless = (lossless != 0); }
   void setLossless(bool lossless) { m_lossless = lossless; }
@@ -39,6 +46,8 @@ public:
   void setImageHint(WebPImageHint imageHint) { m_image_hint = imageHint; }
   void setImagePreset(int imagePreset) { m_image_preset = static_cast<WebPPreset>(imagePreset); };
   void setImagePreset(WebPPreset imagePreset) { m_image_preset = imagePreset; }
+  void setAnimated(bool animated) { m_animated = animated; }
+  void setPlays(int plays) { m_plays = plays; }
 
 private:
   bool m_lossless;            // Lossless encoding (0=lossy(default), 1=lossless).
@@ -46,6 +55,8 @@ private:
   int m_method;               // quality/speed trade-off (0=fast, 9=slower-better)
   WebPImageHint m_image_hint; // Hint for image type (lossless only for now).
   WebPPreset m_image_preset;  // Image Preset for lossy webp.
+  bool m_animated = true;
+  std::optional<int> m_plays;
 };
 
 } // namespace app

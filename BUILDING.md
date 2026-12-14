@@ -48,15 +48,15 @@ You'll need the following dependencies to compile Besprited.
 
 Debian/Ubuntu/Mint:
 
-    sudo apt-get install g++ cmake git libfreetype6-dev libgif-dev libgtest-dev libjpeg-dev libpixman-1-dev libpng-dev libsdl3-dev libsdl3-image-dev libtinyxml2-dev libnode-dev ninja-build zlib1g-dev libarchive-dev libssl-dev
+    sudo apt-get install g++ cmake git libfreetype6-dev libgif-dev libgtest-dev libjpeg-dev libpixman-1-dev libpng-dev libsdl3-dev libsdl3-image-dev libtinyxml2-dev libwebp-dev libnode-dev ninja-build zlib1g-dev libarchive-dev libssl-dev
 
 Fedora:
 
-    sudo dnf install g++ cmake git freetype-devel giflib-devel gtest-devel libjpeg-devel pixman-devel libpng-devel SDL3-devel SDL3_image-devel tinyxml2-devel zlib-devel ninja-build nodejs-devel libarchive-devel openssl-devel libXi-devel
+    sudo dnf install g++ cmake git freetype-devel giflib-devel gtest-devel libjpeg-devel pixman-devel libpng-devel SDL3-devel SDL3_image-devel tinyxml2-devel libwebp-devel zlib-devel ninja-build nodejs-devel libarchive-devel openssl-devel libXi-devel
 
 Arch Linux:
 
-    sudo pacman -Syu base-devel cmake ninja git sdl3 sdl3_image tinyxml2 freetype2 giflib gtest libjpeg-turbo pixman libpng zlib nodejs libarchive openssl
+    sudo pacman -Syu base-devel cmake ninja git sdl3 sdl3_image tinyxml2 freetype2 giflib gtest libjpeg-turbo pixman libpng libwebp zlib nodejs libarchive openssl
     
 
 ### Windows dependencies

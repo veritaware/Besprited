@@ -63,10 +63,6 @@ if(GEN_ONLY)
   add_library(app-lib ${generated_files})
 else()
 
-if(WITH_WEBP_SUPPORT)
-  add_definitions(-DASEPRITE_WITH_WEBP_SUPPORT)
-endif()
-
 ######################################################################
 # app-lib target
 

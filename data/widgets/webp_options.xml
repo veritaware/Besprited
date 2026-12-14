@@ -1,8 +1,16 @@
 <!-- LibreSprite -->
 <!-- Copyright (C) 2015 by Gabriel Rauter -->
+<!-- Besprited | Copyright (C) 2026 Veritaware -->
 <gui>
 <window text="WebP Options" id="webp_options">
   <vbox>
+    <vbox id="animation">
+      <label text="Save the animation as:" />
+      <radio group="2" text="&amp;Animated WebP" id="animated" />
+      <radio group="2" text="&amp;Numbered sequence of WebP files" id="sequence" />
+      <check text="Animation &amp;Loop" id="loop" />
+      <separator horizontal="true" />
+    </vbox>
     <label text="Save as:" />
     <radio group="1" text="Lossless WebP" id="lossless" tooltip="Save in simple WebP lossless format." />
     <hbox>

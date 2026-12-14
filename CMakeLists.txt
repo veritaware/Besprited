@@ -40,7 +40,6 @@ set(BUILD_SHARED_LIBS off)
 # Options (these can be specified in cmake command line or modifying
 # CMakeCache.txt)
 
-option(WITH_WEBP_SUPPORT            "Enable support to load/save .webp files" off)
 option(WITH_GTK_FILE_DIALOG_SUPPORT "Enable support for the experimental native GTK File Dialog" off)
 option(WITH_DEPRECATED_GLIB_SUPPORT "Enable support for older glib versions" off)
 option(WITH_DESKTOP_INTEGRATION     "Enable desktop integration modules" off)
@@ -196,27 +195,13 @@ include_directories(${LibArchive_INCLUDE_DIR})
 find_package(PNG REQUIRED)
 include_directories(${PNG_INCLUDE_DIRS})
 
-# libwebp
-find_package(WEBP QUIET)
-if(WEBP_FOUND)
-  message(STATUS "Enabling WEBP support")
-  include_directories(${WEBP_INCLUDE_DIRS})
-  # PACKAGE_PREFIX_DIR is only valid inside the included WebPConfig.cmake, not here,
-  # so derive the lib dir from the (correctly resolved) include dir instead.
-  list(GET WEBP_INCLUDE_DIRS 0 WEBP_INCLUDE_DIR_FIRST)
-  get_filename_component(WEBP_PREFIX_DIR "${WEBP_INCLUDE_DIR_FIRST}" DIRECTORY)
-  link_directories("${WEBP_PREFIX_DIR}/lib")
-else()
-  find_package(PkgConfig)
-  if (PkgConfig_FOUND)
-    pkg_search_module(WEBP libwebp)
-    if (WEBP_FOUND)
-      message(STATUS "Enabling WEBP support")
-      include_directories(${WEBP_INCLUDE_DIRS})
-      set(WEBP_LIBRARIES ${WEBP_LDFLAGS})
-    endif()
-  endif()
-endif()
+# libwebp, with the mux and demux libraries used for animations
+find_path(WEBP_INCLUDE_DIR webp/mux.h REQUIRED)
+find_library(WEBP_LIBRARY NAMES webp libwebp REQUIRED)
+find_library(WEBPMUX_LIBRARY NAMES webpmux libwebpmux REQUIRED)
+find_library(WEBPDEMUX_LIBRARY NAMES webpdemux libwebpdemux REQUIRED)
+include_directories(${WEBP_INCLUDE_DIR})
+set(WEBP_LIBRARIES ${WEBPMUX_LIBRARY} ${WEBPDEMUX_LIBRARY} ${WEBP_LIBRARY})
 
 # pixman
 find_library(PIXMAN_LIBRARY NAMES pixman pixman-1)
