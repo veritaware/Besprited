@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-arm64:
-    runs-on: macos-26
+    runs-on: macos-latest
     if: ${{ !contains(github.event.head_commit.message, 'NO_SW_CHANGE') && !contains(github.event.pull_request.body, 'NO_SW_CHANGE') }}
     steps:
     - uses: actions/checkout@v7
