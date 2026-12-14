@@ -1,0 +1,24 @@
+<!-- Copyright (C) 2026 Veritaware -->
+<gui>
+<window text="APNG Options" id="apng_options">
+  <vbox>
+    <vbox id="format_choice">
+      <label text="Save the animation as:" />
+      <radio group="1" text="&amp;Animated PNG" id="animated" />
+      <radio group="1" text="&amp;Numbered sequence of PNG files" id="sequence" />
+      <separator horizontal="true" />
+    </vbox>
+    <check text="Animation &amp;Loop" id="loop" />
+
+    <separator horizontal="true" />
+
+    <hbox>
+      <boxfiller />
+      <hbox homogeneous="true">
+        <button text="&amp;OK" closewindow="true" id="ok" magnet="true" minwidth="60" />
+        <button text="&amp;Cancel" closewindow="true" />
+      </hbox>
+    </hbox>
+  </vbox>
+</window>
+</gui>

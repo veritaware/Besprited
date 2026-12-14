@@ -65,7 +65,7 @@ public:
   // Plain-text dump of the whole log, e.g. for the clipboard.
   std::string toText() const;
 
-  static const char* severityName(Severity severity);
+  static std::string severityName(Severity severity);
 
 private:
   mutable std::mutex m_mutex;

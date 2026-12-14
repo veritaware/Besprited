@@ -23,6 +23,7 @@
 #include "app/util/autocrop.h"
 #include "base/file_handle.h"
 #include "base/fs.h"
+#include "base/serialization.h"
 #include "doc/doc.h"
 #include "render/quantization.h"
 #include "render/render.h"
@@ -660,7 +661,7 @@ private:
       {
         m_disposalMethod = (DisposalMethod)((extension[1] >> 2) & 7);
         m_localTransparentIndex = (extension[1] & 1) ? extension[4] : -1;
-        m_frameDelay = (extension[3] << 8) | extension[2];
+        m_frameDelay = base::serialization::little_endian::read16(&extension[2]);
 
         TRACE("[GifDecoder] Disposal method: %d\n  Transparent index: %d\n  "
               "Frame delay: %d\n",
@@ -1321,7 +1322,7 @@ bool GifFormat::onSave(FileOp* fop)
 base::SharedPtr<FormatOptions> GifFormat::onGetFormatOptions(FileOp* fop)
 {
   base::SharedPtr<GifOptions> gif_options;
-  if (fop->document()->getFormatOptions())
+  if (dynamic_cast<GifOptions*>(fop->document()->getFormatOptions().get()))
     gif_options = base::SharedPtr<GifOptions>(fop->document()->getFormatOptions());
 
   if (!gif_options)

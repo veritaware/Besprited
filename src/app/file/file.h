@@ -83,6 +83,7 @@ public:
 
   bool isSequence() const { return !m_seq.filename_list.empty(); }
   bool isOneFrame() const { return m_oneframe; }
+  bool isMultiFileSequence() const { return m_seq.filename_list.size() > 1; }
 
   const std::string& filename() const { return m_filename; }
   Context* context() const { return m_context; }
@@ -105,6 +106,13 @@ public:
 
   // Does extra post-load processing which may require user intervention.
   void postLoad();
+
+  // To be applied to the document if the save operation is confirmed.
+  void chooseFormatOptions(const base::SharedPtr<FormatOptions>& formatOptions)
+  {
+    m_seq.chosen_options = formatOptions;
+  }
+  void forgetFormatOptions() { m_forgetFormatOptions = true; }
 
   // Helpers for file decoder/encoder (FileFormat) with
   // FILE_SUPPORT_SEQUENCES flag.
@@ -151,6 +159,7 @@ private:
   IFileOpProgress* m_progressInterface;
   std::string m_error; // Error string.
   std::vector<std::string> m_warnings;
+  bool m_forgetFormatOptions = false;
   bool m_done;         // True if the operation finished.
   bool m_stop;         // Force the break of the operation.
   bool m_oneframe;     // Load just one frame (in formats
@@ -172,6 +181,7 @@ private:
     LayerImage* layer;
     std::shared_ptr<Cel> last_cel;
     base::SharedPtr<FormatOptions> format_options;
+    base::SharedPtr<FormatOptions> chosen_options;
   } m_seq;
 
   void prepareForSequence();

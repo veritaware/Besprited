@@ -12,9 +12,12 @@
 
 #include "app/app.h"
 #include "app/document.h"
+#include "app/file/apng_decoder.h"
+#include "app/file/apng_format.h"
 #include "app/file/file.h"
 #include "app/file/file_format.h"
 #include "app/file/format_options.h"
+#include "app/file/png_codec.h"
 #include "app/ini_file.h"
 #include "base/file_handle.h"
 #include "doc/doc.h"
@@ -41,6 +44,12 @@ class PngFormat : public FileFormat
   }
 
   bool onLoad(FileOp* fop) override;
+  bool onPostLoad(FileOp* fop) override
+  {
+    show_apng_load_warnings(fop);
+    return true;
+  }
+  FileFormat* onGetSaveFormat(FileOp* fop) override { return choose_png_save_format(fop, this); }
   bool onSave(FileOp* fop) override;
 };
 
@@ -63,6 +72,10 @@ bool PngFormat::onLoad(FileOp* fop)
   png_colorp palette;
   png_bytepp rows_pointer;
   PixelFormat pixelFormat;
+
+  // Files of a numbered sequence give only their default image.
+  if (!fop->isMultiFileSequence() && is_apng_file(fop->filename()))
+    return load_apng_document(fop);
 
   FileHandle handle(open_file_with_exception(fop->filename(), "rb"));
   FILE* fp = handle.get();
@@ -483,74 +496,7 @@ bool PngFormat::onSave(FileOp* fop)
     /* If you are only writing one row at a time, this works */
     for (y = 0; y < height; y++)
     {
-      /* RGB_ALPHA */
-      if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_RGB_ALPHA)
-      {
-        uint32_t* src_address = (uint32_t*)image->getPixelAddress(0, y);
-        uint8_t* dst_address = row_pointer;
-        unsigned int x, c;
-
-        for (x = 0; x < width; x++)
-        {
-          c = *(src_address++);
-          *(dst_address++) = rgba_getr(c);
-          *(dst_address++) = rgba_getg(c);
-          *(dst_address++) = rgba_getb(c);
-          *(dst_address++) = rgba_geta(c);
-        }
-      }
-      /* RGB */
-      else if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_RGB)
-      {
-        uint32_t* src_address = (uint32_t*)image->getPixelAddress(0, y);
-        uint8_t* dst_address = row_pointer;
-        unsigned int x, c;
-
-        for (x = 0; x < width; x++)
-        {
-          c = *(src_address++);
-          *(dst_address++) = rgba_getr(c);
-          *(dst_address++) = rgba_getg(c);
-          *(dst_address++) = rgba_getb(c);
-        }
-      }
-      /* GRAY_ALPHA */
-      else if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_GRAY_ALPHA)
-      {
-        uint16_t* src_address = (uint16_t*)image->getPixelAddress(0, y);
-        uint8_t* dst_address = row_pointer;
-        unsigned int x, c;
-
-        for (x = 0; x < width; x++)
-        {
-          c = *(src_address++);
-          *(dst_address++) = graya_getv(c);
-          *(dst_address++) = graya_geta(c);
-        }
-      }
-      /* GRAY */
-      else if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_GRAY)
-      {
-        uint16_t* src_address = (uint16_t*)image->getPixelAddress(0, y);
-        uint8_t* dst_address = row_pointer;
-        unsigned int x, c;
-
-        for (x = 0; x < width; x++)
-        {
-          c = *(src_address++);
-          *(dst_address++) = graya_getv(c);
-        }
-      }
-      /* PALETTE */
-      else if (png_get_color_type(png_ptr, info_ptr) == PNG_COLOR_TYPE_PALETTE)
-      {
-        uint8_t* src_address = (uint8_t*)image->getPixelAddress(0, y);
-        uint8_t* dst_address = row_pointer;
-        unsigned int x;
-
-        for (x = 0; x < width; x++)
-          *(dst_address++) = *(src_address++);
-      }
+      convert_png_row(image, 0, y, width, color_type, row_pointer);
 
       /* write the line */
       png_write_rows(png_ptr, &row_pointer, 1);

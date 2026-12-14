@@ -19,6 +19,7 @@
 #include "app/job.h"
 #include "app/modules/editors.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/tools/tool_box.h"
 #include "app/transaction.h"
 #include "app/ui/color_bar.h"
@@ -50,7 +51,7 @@ class RotateJob : public Job
 
 public:
   RotateJob(const ContextReader& reader, int angle, CelList cels, bool rotateSprite)
-    : Job("Rotate Canvas")
+    : Job(i18n("Rotate Canvas"))
     , m_writer(reader)
     , m_document(m_writer.document())
     , m_sprite(m_writer.sprite())

@@ -10,6 +10,8 @@
 
 #include "app/message_log.h"
 
+#include "app/modules/i18n.h"
+
 #include <algorithm>
 #include <ctime>
 
@@ -130,9 +132,9 @@ std::string MessageLog::toText() const
 }
 
 // static
-const char* MessageLog::severityName(Severity severity)
+std::string MessageLog::severityName(Severity severity)
 {
-  return severity == Severity::Error ? "Error" : "Warning";
+  return severity == Severity::Error ? i18n("Error") : i18n("Warning");
 }
 
 } // namespace app

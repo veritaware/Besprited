@@ -30,6 +30,11 @@ Preferences& Preferences::instance()
   return *singleton;
 }
 
+bool Preferences::hasInstance()
+{
+  return singleton != nullptr;
+}
+
 Preferences::Preferences()
   : app::gen::GlobalPref("")
 {

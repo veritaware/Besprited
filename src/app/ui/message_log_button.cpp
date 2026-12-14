@@ -86,7 +86,7 @@ void MessageLogButton::update()
   MessageLog::Entry latest;
   if (m_unread > prevUnread && log->latest(latest) && StatusBar::instance())
   {
-    StatusBar::instance()->showTip(2000, "%s: %s", MessageLog::severityName(latest.severity),
+    StatusBar::instance()->showTip(2000, "%s: %s", MessageLog::severityName(latest.severity).c_str(),
                                    first_line(latest.text).c_str());
   }
 }

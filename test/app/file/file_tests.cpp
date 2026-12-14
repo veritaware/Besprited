@@ -187,3 +187,11 @@ TEST(File, LoadFallsBackToSheFormatWhenTheExtensionMatchesNothing)
   loaded->close();
   delete loaded;
 }
+
+TEST(File, ErrorMessagesNameTheFile)
+{
+  app::Context ctx;
+  std::unique_ptr<FileOp> fop(FileOp::createLoadDocumentOperation(&ctx, "no_such_{file}.png", FILE_LOAD_SEQUENCE_NONE));
+  ASSERT_NE(nullptr, fop);
+  EXPECT_EQ("File not found: \"no_such_{file}.png\"\n", fop->error());
+}

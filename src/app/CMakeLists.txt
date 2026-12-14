@@ -79,6 +79,8 @@ set(data_recovery_files
   ui/data_recovery_view.cpp)
 
 set(file_formats
+  file/apng_decoder.cpp
+  file/apng_format.cpp
   file/ase_format.cpp
   file/ase_tilemap.cpp
   file/bmp_format.cpp
@@ -89,6 +91,7 @@ set(file_formats
   file/jpeg_format.cpp
   file/pcx_format.cpp
   file/pixly_format.cpp
+  file/png_codec.cpp
   file/png_format.cpp
   file/qoi_format.cpp
   file/she_format.cpp

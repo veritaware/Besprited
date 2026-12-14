@@ -66,6 +66,10 @@ public:
   // only if flags() returns FILE_SUPPORT_GET_FORMAT_OPTIONS.
   base::SharedPtr<FormatOptions> getFormatOptions(FileOp* fop) { return onGetFormatOptions(fop); }
 
+  // Returns the format which will really save the file: this one, another one
+  // chosen for this operation, or nullptr if the user cancelled.
+  FileFormat* getSaveFormat(FileOp* fop) { return onGetSaveFormat(fop); }
+
   // Returns true if this file format supports the given flag.
   bool support(int f) const { return ((onGetFlags() & f) == f); }
 
@@ -81,6 +85,7 @@ protected:
   virtual bool onPostLoad(FileOp* fop) { return true; }
   virtual bool onSave(FileOp* fop) = 0;
   virtual void onDestroyData(FileOp* fop) {}
+  virtual FileFormat* onGetSaveFormat(FileOp* fop) { return this; }
 
   virtual base::SharedPtr<FormatOptions> onGetFormatOptions(FileOp* fop) { return base::SharedPtr<FormatOptions>(0); }
 };

@@ -13,6 +13,7 @@
 #include "app/file/ase_reader.h"
 #include "app/file/file.h"
 #include "base/exception.h"
+#include "base/serialization.h"
 #include "doc/doc.h"
 #include "zlib.h"
 
@@ -75,11 +76,6 @@ std::vector<uint8_t> inflateExact(std::vector<uint8_t>& input, size_t size)
 
   output.resize(size);
   return output;
-}
-
-uint32_t readLE32(const uint8_t* p)
-{
-  return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
 }
 
 color_t readColor(PixelFormat format, const uint8_t* p)
@@ -249,7 +245,7 @@ ImageRef AseTilemaps::render(FileOp* fop, const Sprite* sprite, Tilemap& tilemap
   {
     for (int col = 0; col < tilemap.width; ++col)
     {
-      const uint32_t tile = readLE32(&tiles[(size_t(row) * tilemap.width + col) * 4]);
+      const uint32_t tile = base::serialization::little_endian::read32(&tiles[(size_t(row) * tilemap.width + col) * 4]);
       const uint32_t id = tile & tilemap.idMask;
       if (tileset.zeroIsEmpty ? id == 0 : tile == kOldEmptyTile)
         continue;
