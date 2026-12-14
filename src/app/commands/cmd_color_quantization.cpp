@@ -18,6 +18,7 @@
 #include "app/context.h"
 #include "app/context_access.h"
 #include "app/job.h"
+#include "app/modules/i18n.h"
 #include "app/modules/palettes.h"
 #include "app/pref/preferences.h"
 #include "app/transaction.h"
@@ -67,7 +68,7 @@ class ColorQuantizationJob : public Job,
 {
 public:
   ColorQuantizationJob(Sprite* sprite, bool withAlpha, Palette& palette)
-    : Job("Creating Palette")
+    : Job(i18n("Creating Palette"))
     , m_sprite(sprite)
     , m_withAlpha(withAlpha)
     , m_palette(palette)

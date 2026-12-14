@@ -23,6 +23,7 @@
 #include "app/file_selector.h"
 #include "app/job.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/pref/preferences.h"
 #include "app/recent_files.h"
 #include "app/ui/status_bar.h"
@@ -30,6 +31,7 @@
 #include "base/convert_to.h"
 #include "base/fs.h"
 #include "base/path.h"
+#include "base/replace_string.h"
 #include "base/thread.h"
 #include "doc/sprite.h"
 #include "ui/ui.h"
@@ -62,7 +64,7 @@ class SaveFileJob : public Job,
 {
 public:
   SaveFileJob(FileOp* fop)
-    : Job("Saving file")
+    : Job(i18n("Saving file"))
     , m_fop(fop)
   {
   }
@@ -89,7 +91,7 @@ private:
     }
     catch (const std::exception& e)
     {
-      m_fop->setError("Error saving file:\n%s", e.what());
+      m_fop->setError("%s\n%s", i18n("Error saving file:").c_str(), e.what());
     }
     m_fop->done();
   }
@@ -119,7 +121,7 @@ static bool save_document_in_background(const Context* context, const Document* 
     }
     catch (const std::exception& e)
     {
-      fop->setError("Error saving file:\n%s", e.what());
+      fop->setError("%s\n%s", i18n("Error saving file:").c_str(), e.what());
     }
     fop->done();
   }
@@ -153,7 +155,9 @@ static bool save_document_in_background(const Context* context, const Document* 
     if (mark_as_saved)
       const_cast<Document*>(document)->markAsSaved();
 
-    StatusBar::instance()->setStatusText(2000, "File %s, saved.", document->name().c_str());
+    std::string status = i18n("File {file}, saved.");
+    base::replace_string(status, "{file}", document->name());
+    StatusBar::instance()->setStatusText(2000, "%s", status.c_str());
   }
   return true;
 }

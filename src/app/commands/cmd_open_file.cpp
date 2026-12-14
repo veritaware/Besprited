@@ -22,6 +22,7 @@
 #include "app/job.h"
 #include "app/modules/editors.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/recent_files.h"
 #include "app/ui/status_bar.h"
 #include "app/ui_context.h"
@@ -71,7 +72,7 @@ class OpenFileJob : public Job,
 {
 public:
   OpenFileJob(FileOp* fop)
-    : Job("Loading file")
+    : Job(i18n("Loading file"))
     , m_fop(fop)
   {
   }
@@ -96,7 +97,7 @@ private:
     }
     catch (const std::exception& e)
     {
-      m_fop->setError("Error loading file:\n%s", e.what());
+      m_fop->setError("%s\n%s", i18n("Error loading file:").c_str(), e.what());
     }
 
     if (m_fop->isStop() && m_fop->document())
@@ -173,7 +174,7 @@ void OpenFileCommand::onExecute(Context* context)
           }
           catch (const std::exception& e)
           {
-            fop->setError("Error loading file:\n%s", e.what());
+            fop->setError("%s\n%s", i18n("Error loading file:").c_str(), e.what());
           }
 
           if (fop->isStop() && fop->document())

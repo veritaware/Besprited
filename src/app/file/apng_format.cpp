@@ -20,6 +20,7 @@
 #include "app/file/file_formats_manager.h"
 #include "app/file/png_codec.h"
 #include "app/ini_file.h"
+#include "app/modules/i18n.h"
 #include "base/file_handle.h"
 #include "base/fs.h"
 #include "base/path.h"
@@ -175,6 +176,20 @@ bool palette_changes(const Sprite* sprite)
   return false;
 }
 
+std::string error_message(ApngError error)
+{
+  switch (error)
+  {
+  case ApngError::NotPng:
+    return i18n("Not a PNG file");
+  case ApngError::InvalidDimensions:
+    return i18n("Invalid image dimensions");
+  case ApngError::InvalidData:
+    break;
+  }
+  return i18n("Invalid PNG image data");
+}
+
 } // namespace
 
 class ApngFormat : public FileFormat
@@ -211,14 +226,19 @@ bool load_apng_document(FileOp* fop)
     file.insert(file.end(), buffer, buffer + n);
 
   ApngImage source;
-  std::string error;
+  ApngError error;
   if (!decode_apng(file, fop->isOneFrame(), source, error))
   {
-    fop->setError("%s\n", error.c_str());
+    fop->setError("%s\n", error_message(error).c_str());
     return false;
   }
-  if (!source.warning.empty())
-    fop->addWarning(source.warning);
+  if (source.discarded == ApngDiscarded::TooLarge)
+    fop->addWarning(i18n("The animation is too large, only the default image was loaded."));
+  else if (source.discarded == ApngDiscarded::Damaged)
+  {
+    LOG("Damaged animation: %s\n", source.damage.c_str());
+    fop->addWarning(i18n("The animation is damaged, only the default image was loaded."));
+  }
 
   const PixelFormat format = source.format == ApngImage::Format::Indexed ? IMAGE_INDEXED
                              : source.format == ApngImage::Format::Graya ? IMAGE_GRAYSCALE
@@ -291,7 +311,8 @@ void show_apng_load_warnings(FileOp* fop)
   {
     console.warning("%s: %s", name.c_str(), warning.c_str());
     if (App::hasGui())
-      ui::Alert::show("Warning<<%s<<%s||&OK", name.c_str(), warning.c_str());
+      ui::Alert::show("%s<<%s<<%s||%s", i18n("Warning").c_str(), name.c_str(), warning.c_str(),
+                      i18n("OK", "&OK").c_str());
   }
 }
 
@@ -364,7 +385,7 @@ bool ApngFormat::onSave(FileOp* fop)
   // Don't write what we couldn't load back.
   if (nframes > 1 && uint64_t(sprite->width()) * sprite->height() * nframes > kMaxApngPixels)
   {
-    fop->setError("The animation is too large for APNG, reduce the sprite size or the number of frames\n");
+    fop->setError("%s\n", i18n("The animation is too large for APNG, reduce its size or number of frames.").c_str());
     return false;
   }
 
@@ -426,7 +447,7 @@ bool ApngFormat::onSave(FileOp* fop)
 
     if (!encode_png(current.get(), bounds, colorType, palette, trans, png))
     {
-      fop->setError("Error encoding frame %d\n", frame + 1);
+      fop->setError("%s %d\n", i18n("Error encoding frame").c_str(), frame + 1);
       return false;
     }
     const std::vector<PngChunk> chunks = split_chunks(png);
@@ -495,7 +516,7 @@ bool ApngFormat::onSave(FileOp* fop)
   const std::vector<uint8_t>& output = writer.output();
   if (std::fwrite(output.data(), 1, output.size(), handle.get()) != output.size() || std::fflush(handle.get()) != 0)
   {
-    fop->setError("Error writing the file\n");
+    fop->setError("%s\n", i18n("Error writing the file").c_str());
     return false;
   }
   return true;

@@ -13,6 +13,7 @@
 
 #include "app/app.h"
 #include "app/console.h"
+#include "app/modules/i18n.h"
 #include "base/mutex.h"
 #include "base/scoped_lock.h"
 #include "base/thread.h"
@@ -24,7 +25,7 @@ static const int kMonitoringPeriod = 100;
 namespace app
 {
 
-Job::Job(const char* jobName)
+Job::Job(const std::string& jobName)
 {
   m_mutex = nullptr;
   m_thread = nullptr;
@@ -36,7 +37,13 @@ Job::Job(const char* jobName)
 
   if (App::instance()->isGui())
   {
-    m_alert_window = ui::Alert::create("%s<<Working...||&Cancel", jobName);
+    std::string title = jobName;
+    // Menu strings have a mnemonic, written as "(&X)" after CJK text
+    if (const size_t pos = title.find("(&"); pos != std::string::npos)
+      title.erase(pos, 4);
+    std::erase(title, '&');
+    m_alert_window =
+        ui::Alert::create("%s<<%s||%s", title.c_str(), i18n("Working...").c_str(), i18n("Cancel", "&Cancel").c_str());
     m_alert_window->addProgress();
 
     m_timer = std::make_unique<ui::Timer>(kMonitoringPeriod, m_alert_window.get());

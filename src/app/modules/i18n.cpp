@@ -9,6 +9,7 @@
 #include "base/file_handle.h"
 #include <cstdint>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -22,6 +23,8 @@ std::string language;
 bool languageLoaded = false;
 std::unordered_map<std::string, std::string> translations;
 std::unordered_set<std::string> languageMissing;
+// File operations and thumbnails translate their messages in worker threads
+std::mutex mutex;
 } // namespace
 
 void loadLanguage(const std::string& language)
@@ -159,8 +162,13 @@ std::string i18n(const std::string& key, const std::string& src)
 {
   if (key.empty())
     return src;
+  std::lock_guard lock(mutex);
   if (!languageLoaded)
   {
+    // E.g. tests of code which can run without the application
+    if (!app::Preferences::hasInstance())
+      return src;
+
     language = app::Preferences::instance().general.language();
     loadLanguage(language);
   }
@@ -179,6 +187,7 @@ std::string i18n(const std::string& key, const std::string& src)
 
 void setLanguage(const std::string& language)
 {
+  std::lock_guard lock(mutex);
   app::language = language;
   languageLoaded = false;
   languageMissing.clear();

@@ -21,6 +21,7 @@
 #include "app/ini_file.h"
 #include "app/job.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/modules/palettes.h"
 #include "app/transaction.h"
 #include "base/bind.h"
@@ -60,7 +61,7 @@ class SpriteSizeJob : public Job
 
 public:
   SpriteSizeJob(const ContextReader& reader, int new_width, int new_height, ResizeMethod resize_method)
-    : Job("Sprite Size")
+    : Job(i18n("Sprite Size"))
     , m_writer(reader)
     , m_document(m_writer.document())
     , m_sprite(m_writer.sprite())

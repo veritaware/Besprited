@@ -390,14 +390,14 @@ bool is_apng_file(const std::string& filename)
   return false;
 }
 
-bool decode_apng(std::span<const uint8_t> file, bool oneFrame, ApngImage& image, std::string& error)
+bool decode_apng(std::span<const uint8_t> file, bool oneFrame, ApngImage& image, ApngError& error)
 {
   image = ApngImage();
 
   Chunks chunks;
   if (!read_chunks(file, chunks))
   {
-    error = "Not a PNG file";
+    error = ApngError::NotPng;
     return false;
   }
 
@@ -406,7 +406,7 @@ bool decode_apng(std::span<const uint8_t> file, bool oneFrame, ApngImage& image,
   const int colorType = chunks.header[9];
   if (!width || !height || width > uint32_t(kMaxFileImageDimension) || height > uint32_t(kMaxFileImageDimension))
   {
-    error = "Invalid image dimensions";
+    error = ApngError::InvalidDimensions;
     return false;
   }
   image.width = int(width);
@@ -476,15 +476,15 @@ bool decode_apng(std::span<const uint8_t> file, bool oneFrame, ApngImage& image,
   ApngFrame frame;
   if (!decode_png(file, keepIndices, image.width, image.height, image.bytesPerPixel(), frame.pixels))
   {
-    error = "Invalid PNG image data";
+    error = ApngError::InvalidData;
     return false;
   }
   image.frames.push_back(std::move(frame));
   image.opaque = !sourceHasAlpha;
   if (chunks.animated)
   {
-    const std::string problem = tooLarge ? "is too large to be loaded" : "is damaged (" + chunks.animationError + ")";
-    image.warning = "The animation " + problem + ", only the default image was loaded.";
+    image.discarded = (tooLarge ? ApngDiscarded::TooLarge : ApngDiscarded::Damaged);
+    image.damage = chunks.animationError;
   }
   return true;
 }

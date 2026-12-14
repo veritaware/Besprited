@@ -11,6 +11,7 @@
 #include "ui/timer.h"
 
 #include <exception>
+#include <string>
 
 namespace base
 {
@@ -25,7 +26,7 @@ class Progress;
 class Job
 {
 public:
-  Job(const char* jobName);
+  Job(const std::string& jobName);
   virtual ~Job();
 
   // Starts the job calling onJob() event in another thread and

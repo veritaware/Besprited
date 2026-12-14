@@ -386,9 +386,9 @@ TEST(ApngDecoder, DisposeAndBlendOperations)
                                 {4, 0, 0, 1, 90, 0}},  // Fully transparent, blended over
                                4);
   ApngImage image;
-  std::string error;
-  ASSERT_TRUE(decode_apng(file, false, image, error)) << error;
-  EXPECT_EQ("", image.warning);
+  ApngError error;
+  ASSERT_TRUE(decode_apng(file, false, image, error));
+  EXPECT_EQ(ApngDiscarded::No, image.discarded);
   ASSERT_EQ(4u, image.frames.size());
   EXPECT_EQ(50, image.frames[0].duration);
   EXPECT_EQ((Row{{20, 255}, {20, 255}, {10, 255}, {10, 255}}), row_of(image, 1));
@@ -400,8 +400,8 @@ TEST(ApngDecoder, PreviousOnTheFirstFrameClearsIt)
 {
   const Bytes file = make_apng({{4, 0, 2, 0, 10, 255}, {1, 0, 0, 1, 20, 255}}, 2);
   ApngImage image;
-  std::string error;
-  ASSERT_TRUE(decode_apng(file, false, image, error)) << error;
+  ApngError error;
+  ASSERT_TRUE(decode_apng(file, false, image, error));
   ASSERT_EQ(2u, image.frames.size());
   EXPECT_EQ((Row{{20, 255}, {0, 0}, {0, 0}, {0, 0}}), row_of(image, 1));
 }
@@ -419,10 +419,10 @@ TEST(ApngDecoder, DamagedAnimationGivesTheDefaultImage)
   for (size_t i = 0; i < files.size(); ++i)
   {
     ApngImage image;
-    std::string error;
+    ApngError error;
     ASSERT_TRUE(decode_apng(files[i], false, image, error)) << i;
     EXPECT_FALSE(image.animated) << i;
-    EXPECT_NE("", image.warning) << i;
+    EXPECT_EQ(ApngDiscarded::Damaged, image.discarded) << i;
     ASSERT_EQ(1u, image.frames.size()) << i;
     EXPECT_EQ((Row{{10, 255}, {10, 255}, {10, 255}, {10, 255}}), row_of(image, 0)) << i;
   }
@@ -439,8 +439,9 @@ TEST(ApngDecoder, CorruptedImageChunkIsNotIgnored)
   idat[4 + length] ^= 1; // CRC
 
   ApngImage image;
-  std::string error;
+  ApngError error;
   EXPECT_FALSE(decode_apng(file, false, image, error));
+  EXPECT_EQ(ApngError::InvalidData, error);
 }
 
 // Truncated and corrupted files must be rejected or partially loaded.
@@ -448,7 +449,7 @@ TEST(ApngDecoder, SurvivesMutatedInput)
 {
   const Bytes file = make_apng({{4, 0, 0, 0, 10, 255}, {2, 1, 2, 1, 20, 128}}, 2);
   ApngImage image;
-  std::string error;
+  ApngError error;
   for (size_t size = 0; size < file.size(); ++size)
     decode_apng(std::span<const uint8_t>(file.data(), size), false, image, error);
   for (size_t i = 0; i < file.size(); ++i)

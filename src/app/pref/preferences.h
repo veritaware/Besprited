@@ -48,6 +48,7 @@ class Preferences : public app::gen::GlobalPref,
 {
 public:
   static Preferences& instance();
+  static bool hasInstance();
 
   Preferences();
   ~Preferences();

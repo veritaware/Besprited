@@ -24,11 +24,13 @@
 #include "app/file/split_filename.h"
 #include "app/filename_formatter.h"
 #include "app/modules/gui.h"
+#include "app/modules/i18n.h"
 #include "app/modules/palettes.h"
 #include "app/ui/status_bar.h"
 #include "base/fs.h"
 #include "base/mutex.h"
 #include "base/path.h"
+#include "base/replace_string.h"
 #include "base/scoped_lock.h"
 #include "base/shared_ptr.h"
 #include "base/string.h"
@@ -40,6 +42,8 @@
 #include <algorithm>
 #include <cstring>
 #include <cstdarg>
+#include <initializer_list>
+#include <utility>
 #include <vector>
 
 namespace app
@@ -49,6 +53,15 @@ using namespace base;
 
 namespace
 {
+
+// Replaces the {placeholders} of a translated message. Unlike printf formats, a
+// wrong translation can't make this crash.
+std::string fill(std::string text, std::initializer_list<std::pair<const char*, std::string>> values)
+{
+  for (const auto& [placeholder, value] : values)
+    base::replace_string(text, placeholder, value);
+  return text;
+}
 
 // Comma-separated extensions of all formats, listing each one once
 // (case-insensitive, like getFileFormatByExtension()).
@@ -171,7 +184,7 @@ FileOp* FileOp::createLoadDocumentOperation(Context* context, const char* filena
   // Does file exist?
   if (!base::is_file(filename))
   {
-    fop->setError("File not found: \"%s\"\n", filename);
+    fop->setError("%s\n", fill(i18n("File not found: \"{file}\""), {{"{file}", filename}}).c_str());
   }
 
   fop->m_loadFlags = flags;
@@ -224,13 +237,12 @@ FileOp* FileOp::createLoadDocumentOperation(Context* context, const char* filena
           fop->m_seq.filename_list.size() > 1)
       {
         /* really want load all files? */
-        bool skip = ui::Alert::show("Notice"
-                                    "<<Possible animation with:"
-                                    "<<%s, %s..."
-                                    "<<Do you want to load the sequence of bitmaps?"
-                                    "||&Agree||&Skip",
-                                    base::get_file_name(fop->m_seq.filename_list[0]).c_str(),
-                                    base::get_file_name(fop->m_seq.filename_list[1]).c_str()) != 1;
+        const std::string message = i18n("Notice") + "<<" + i18n("Possible animation with:") + "<<" +
+                                    base::get_file_name(fop->m_seq.filename_list[0]) + ", " +
+                                    base::get_file_name(fop->m_seq.filename_list[1]) + "...<<" +
+                                    i18n("Do you want to load the sequence of bitmaps?") + "||" +
+                                    i18n("Agree", "&Agree") + "||" + i18n("Skip", "&Skip");
+        bool skip = ui::Alert::show("%s", message.c_str()) != 1;
         if (skip)
         {
           // If the user replies "Skip", we need just the first file name
@@ -266,7 +278,9 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
 
   if (!fop->m_format || !fop->m_format->support(FILE_SUPPORT_SAVE))
   {
-    fop->setError("%s can't save \"%s\" files\n", PACKAGE, extension.c_str());
+    const std::string message =
+        fill(i18n("{app} can't save \"{format}\" files"), {{"{app}", PACKAGE}, {"{format}", extension}});
+    fop->setError("%s\n", message.c_str());
     return fop.release();
   }
 
@@ -293,34 +307,34 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   case IMAGE_RGB:
     if (!(fop->m_format->support(FILE_SUPPORT_RGB)))
     {
-      warnings += "<<- RGB format";
+      warnings += "<<- " + i18n("RGB format");
       fatal = true;
     }
 
     if (!(fop->m_format->support(FILE_SUPPORT_RGBA)) && fop->m_document->sprite()->needAlpha())
     {
 
-      warnings += "<<- Alpha channel";
+      warnings += "<<- " + i18n("Alpha channel");
     }
     break;
 
   case IMAGE_GRAYSCALE:
     if (!(fop->m_format->support(FILE_SUPPORT_GRAY)))
     {
-      warnings += "<<- Grayscale format";
+      warnings += "<<- " + i18n("Grayscale format");
       fatal = true;
     }
     if (!(fop->m_format->support(FILE_SUPPORT_GRAYA)) && fop->m_document->sprite()->needAlpha())
     {
 
-      warnings += "<<- Alpha channel";
+      warnings += "<<- " + i18n("Alpha channel");
     }
     break;
 
   case IMAGE_INDEXED:
     if (!(fop->m_format->support(FILE_SUPPORT_INDEXED)))
     {
-      warnings += "<<- Indexed format";
+      warnings += "<<- " + i18n("Indexed format");
       fatal = true;
     }
     break;
@@ -331,7 +345,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   {
     if (!fop->m_format->support(FILE_SUPPORT_FRAMES) && !fop->m_format->support(FILE_SUPPORT_SEQUENCES))
     {
-      warnings += "<<- Frames";
+      warnings += "<<- " + i18n("Frames");
     }
   }
 
@@ -340,7 +354,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   {
     if (!(fop->m_format->support(FILE_SUPPORT_LAYERS)))
     {
-      warnings += "<<- Layers";
+      warnings += "<<- " + i18n("Layers");
     }
   }
 
@@ -349,7 +363,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   {
     if (!fop->m_format->support(FILE_SUPPORT_PALETTES) && !fop->m_format->support(FILE_SUPPORT_SEQUENCES))
     {
-      warnings += "<<- Palette changes between frames";
+      warnings += "<<- " + i18n("Palette changes between frames");
     }
   }
 
@@ -358,7 +372,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
   {
     if (!fop->m_format->support(FILE_SUPPORT_FRAME_TAGS))
     {
-      warnings += "<<- Frame tags";
+      warnings += "<<- " + i18n("Frame tags");
     }
   }
 
@@ -369,7 +383,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
     {
       if (pal->size() > 256)
       {
-        warnings += "<<- Palettes with more than 256 colors";
+        warnings += "<<- " + i18n("Palettes with more than 256 colors");
         break;
       }
     }
@@ -392,7 +406,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
         }
         if (a < 255)
         {
-          warnings += "<<- Palette with alpha channel";
+          warnings += "<<- " + i18n("Palette with alpha channel");
           done = true;
           break;
         }
@@ -408,21 +422,26 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
     // Interactive
     if (context && App::hasGui())
     {
-      warnings += "<<You can use \".ase\" format to keep all this information.";
+      warnings += "<<" + i18n("You can use \".ase\" format to keep all this information.");
 
       if (fatal)
       {
-        ui::Alert::show("Error<<File format \".%s\" doesn't support:%s"
-                        "||&Close",
-                        fop->m_format->name(), warnings.c_str());
+        const std::string message =
+            i18n("Error") + "<<" +
+            fill(i18n("File format \".{format}\" doesn't support:"), {{"{format}", fop->m_format->name()}}) + warnings +
+            "||" + i18n("Close", "&Close");
+        ui::Alert::show("%s", message.c_str());
         return nullptr;
       }
       else
       {
-        int ret = ui::Alert::show("Warning<<File format \".%s\" doesn't support:%s"
-                                  "<<Do you want continue with \".%s\" anyway?"
-                                  "||&Yes||&No",
-                                  fop->m_format->name(), warnings.c_str(), fop->m_format->name());
+        const std::string message =
+            i18n("Warning") + "<<" +
+            fill(i18n("File format \".{format}\" doesn't support:"), {{"{format}", fop->m_format->name()}}) + warnings +
+            "<<" +
+            fill(i18n("Do you want to continue with \".{format}\" anyway?"), {{"{format}", fop->m_format->name()}}) +
+            "||" + i18n("Yes", "&Yes") + "||" + i18n("No", "&No");
+        int ret = ui::Alert::show("%s", message.c_str());
         if (ret != 1)
           return nullptr;
       }
@@ -430,7 +449,7 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
     // No interactive & fatal error?
     else if (fatal)
     {
-      fop->setError(warnings.c_str());
+      fop->setError("%s", warnings.c_str());
       return fop.release();
     }
   }
@@ -510,16 +529,16 @@ FileOp* FileOp::createSaveDocumentOperation(const Context* context, const Docume
         fop->m_seq.filename_list.push_back(frame_fn);
       }
 
-      if (context && App::hasGui() && fop->m_seq.filename_list.size() > 1 &&
-          ui::Alert::show("Notice"
-                          "<<Do you want to export the animation in %d files?"
-                          "<<%s, %s..."
-                          "||&Agree||&Cancel",
-                          int(fop->m_seq.filename_list.size()),
-                          base::get_file_name(fop->m_seq.filename_list[0]).c_str(),
-                          base::get_file_name(fop->m_seq.filename_list[1]).c_str()) != 1)
+      if (context && App::hasGui() && fop->m_seq.filename_list.size() > 1)
       {
-        return nullptr;
+        const std::string question = fill(i18n("Do you want to export the animation in {count} files?"),
+                                          {{"{count}", std::to_string(fop->m_seq.filename_list.size())}});
+        const std::string message = i18n("Notice") + "<<" + question + "<<" +
+                                    base::get_file_name(fop->m_seq.filename_list[0]) + ", " +
+                                    base::get_file_name(fop->m_seq.filename_list[1]) + "...||" +
+                                    i18n("Agree", "&Agree") + "||" + i18n("Cancel", "&Cancel");
+        if (ui::Alert::show("%s", message.c_str()) != 1)
+          return nullptr;
       }
     }
   }
@@ -593,7 +612,9 @@ bool FileOp::operateLoadTryFormat(IFileOpProgress* progress)
     bool loadres = m_format->load(this);
     if (!loadres)
     {
-      setError("Error loading frame %d from file \"%s\"\n", frame + 1, m_filename.c_str());
+      const std::string message = fill(i18n("Error loading frame {frame} from file \"{file}\""),
+                                       {{"{frame}", std::to_string(frame + 1)}, {"{file}", m_filename}});
+      setError("%s\n", message.c_str());
     }
 
     // For the first frame...
@@ -678,7 +699,7 @@ void FileOp::operateLoad(IFileOpProgress* progress)
   if (m_format && m_format->support(FILE_SUPPORT_LOAD))
   {
     if (!operateLoadTryFormat(progress))
-      setError("Error loading sprite from file \"%s\"\n", m_filename.c_str());
+      setError("%s\n", fill(i18n("Error loading sprite from file \"{file}\""), {{"{file}", m_filename}}).c_str());
     return;
   }
 
@@ -739,7 +760,9 @@ void FileOp::operateLoad(IFileOpProgress* progress)
       firstError = m_error;
   }
 
-  setError("%s can't load file \"%s\"\n%s\n", PACKAGE, m_filename.c_str(), firstError.c_str());
+  const std::string message =
+      fill(i18n("{app} can't load file \"{file}\""), {{"{app}", PACKAGE}, {"{file}", m_filename}});
+  setError("%s\n%s\n", message.c_str(), firstError.c_str());
 }
 
 // Executes the file operation: loads or saves the sprite.
@@ -790,7 +813,9 @@ void FileOp::operate(IFileOpProgress* progress)
         // Call the "save" procedure... did it fail?
         if (!m_format->save(this))
         {
-          setError("Error saving frame %d in the file \"%s\"\n", frame + 1, m_filename.c_str());
+          const std::string message = fill(i18n("Error saving frame {frame} in the file \"{file}\""),
+                                           {{"{frame}", std::to_string(frame + 1)}, {"{file}", m_filename}});
+          setError("%s\n", message.c_str());
           break;
         }
 
@@ -808,7 +833,8 @@ void FileOp::operate(IFileOpProgress* progress)
     {
       // Call the "save" procedure.
       if (!m_format->save(this))
-        setError("Error saving the sprite in the file \"%s\"\n", m_filename.c_str());
+        setError("%s\n",
+                 fill(i18n("Error saving the sprite in the file \"{file}\""), {{"{file}", m_filename}}).c_str());
     }
   }
 
@@ -955,7 +981,9 @@ Image* FileOp::sequenceImage(PixelFormat pixelFormat, int w, int h)
   // allocation.
   if (w <= 0 || h <= 0 || w > kMaxFileImageDimension || h > kMaxFileImageDimension)
   {
-    setError("Error: invalid image dimensions in file \"%s\" (%dx%d).\n", m_filename.c_str(), w, h);
+    const std::string message = fill(i18n("Error: invalid image dimensions in file \"{file}\" ({size})."),
+                                     {{"{size}", std::to_string(w) + "x" + std::to_string(h)}, {"{file}", m_filename}});
+    setError("%s\n", message.c_str());
     return nullptr;
   }
 
