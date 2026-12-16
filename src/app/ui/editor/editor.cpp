@@ -275,8 +275,9 @@ void Editor::setStateInternal(const EditorStatePtr& newState)
   if (m_docPref.show.layerEdges() && m_globPref.show.showExtras())
     invalidate();
 
-  // Setup the new mouse cursor
-  setCursor(ui::get_mouse_position());
+  // Setup the new mouse cursor, unless the mouse is over another widget (e.g. a toolbar button)
+  if (hasMouse() || hasCapture())
+    setCursor(ui::get_mouse_position());
 
   updateStatusBar();
 }

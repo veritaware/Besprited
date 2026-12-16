@@ -120,6 +120,7 @@ private:
   class FreehandAlgorithmField;
   class BrushPatternField;
   class EyedropperField;
+  class SharedSlot;
   class DropPixelsField;
   class AutoSelectLayerField;
   class TransformField;

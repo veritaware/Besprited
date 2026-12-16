@@ -984,6 +984,16 @@ public:
     onOpaqueChange();
   }
 
+protected:
+  // Keeps room for the color button while it's hidden, so the items to the right don't move.
+  void onSizeHint(SizeHintEvent& ev) override
+  {
+    const gfx::Size icon = m_icon.sizeHint();
+    const gfx::Size color = m_maskColor.sizeHint();
+    ev.setSizeHint(
+        gfx::Size(icon.w + childSpacing() + color.w + border().width(), MAX(icon.h, color.h) + border().height()));
+  }
+
 private:
   void onPopup()
   {
@@ -1260,6 +1270,20 @@ protected:
   }
 };
 
+// Holds fields shown one at a time, always taking the size of the biggest one.
+class ContextBar::SharedSlot : public HBox
+{
+protected:
+  void onSizeHint(SizeHintEvent& ev) override
+  {
+    gfx::Size size;
+    for (Widget* child : children())
+      size = size.createUnion(child->sizeHint());
+
+    ev.setSizeHint(size);
+  }
+};
+
 class ContextBar::DropPixelsField : public ButtonSet
 {
 public:
@@ -1401,9 +1425,9 @@ public:
     Context* context = UIContext::instance();
     context->updateFlags();
 
-    // A command is holding the document right now (e.g. New Layer), keep the last state.
+    // The document is locked for a moment (a running command, data recovery backup), keep the last state.
     if (context->checkFlags(ContextFlags::HasActiveDocument) &&
-        !context->checkFlags(ContextFlags::ActiveDocumentIsReadable))
+        !context->checkFlags(ContextFlags::ActiveDocumentIsWritable))
       return;
 
     for (int i = 0; i < 4; ++i)
@@ -1662,8 +1686,11 @@ ContextBar::ContextBar()
   setBgColor(theme->colors.workspace());
 
   addChild(m_selectionOptionsBox = new HBox());
-  m_selectionOptionsBox->addChild(m_dropPixels = new DropPixelsField());
-  m_selectionOptionsBox->addChild(m_selectionMode = new SelectionModeField);
+  Box* modeSlot = new SharedSlot();
+  modeSlot->noBorderNoChildSpacing();
+  modeSlot->addChild(m_dropPixels = new DropPixelsField());
+  modeSlot->addChild(m_selectionMode = new SelectionModeField);
+  m_selectionOptionsBox->addChild(modeSlot);
   m_selectionOptionsBox->addChild(m_transparentColor = new TransparentColorField(this));
   m_selectionOptionsBox->addChild(m_pivot = new PivotField);
   m_selectionOptionsBox->addChild(m_rotAlgo = new RotAlgorithmField());
@@ -2007,7 +2034,11 @@ void ContextBar::updateForTool(tools::Tool* tool)
 
 void ContextBar::updateForMovingPixels()
 {
-  tools::Tool* tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee);
+  // Keep the options of the selected selection tool, so the items don't move
+  // (not the active one, which can be a quick tool like the eyedropper).
+  tools::Tool* tool = App::instance()->activeToolManager()->selectedTool();
+  if (!tool || !tool->getInk(0)->isSelection())
+    tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee);
   if (tool)
     updateForTool(tool);
 
