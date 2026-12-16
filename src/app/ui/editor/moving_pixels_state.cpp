@@ -141,6 +141,9 @@ void MovingPixelsState::onEnterState(Editor* editor)
 {
   StandbyState::onEnterState(editor);
 
+  // Only now does the editor report it is moving pixels, so commands can be enabled.
+  App::instance()->contextBar()->updateForMovingPixels();
+
   update_screen_for_document(editor->document());
 }
 

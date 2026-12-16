@@ -20,6 +20,8 @@
 #include "app/modules/editors.h"
 #include "app/modules/gui.h"
 #include "app/modules/i18n.h"
+#include "app/tools/ink.h"
+#include "app/tools/tool.h"
 #include "app/tools/tool_box.h"
 #include "app/transaction.h"
 #include "app/ui/color_bar.h"
@@ -211,10 +213,17 @@ void RotateCommand::onExecute(Context* context)
         // we can go to MovingPixelsState.
         if (static_cast<app::Document*>(site.document())->isMaskVisible())
         {
-          // Select marquee tool
-          if (tools::Tool* tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee))
+          // Keep the current selection tool, otherwise select the marquee one
+          tools::Tool* tool = App::instance()->activeTool();
+          if (!tool->getInk(0)->isSelection())
           {
-            ToolBar::instance()->selectTool(tool);
+            tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee);
+            if (tool)
+              ToolBar::instance()->selectTool(tool);
+          }
+
+          if (tool)
+          {
             current_editor->startSelectionTransformation(gfx::Point(0, 0), m_angle);
             return;
           }

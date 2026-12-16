@@ -21,6 +21,7 @@
 #include "app/commands/command.h"
 #include "app/commands/commands.h"
 #include "app/commands/params.h"
+#include "app/context_flags.h"
 #include "app/document.h"
 #include "app/ini_file.h"
 #include "app/modules/gfx.h"
@@ -1372,6 +1373,89 @@ protected:
   }
 };
 
+// Shortcuts to the selection items of the Edit menu.
+class ContextBar::TransformField : public ButtonSet
+{
+public:
+  TransformField()
+    : ButtonSet(4)
+  {
+    SkinTheme* theme = SkinTheme::instance();
+    addItem(theme->parts.transformFlipHorizontal());
+    addItem(theme->parts.transformFlipVertical());
+    addItem(theme->parts.transformRotateCw());
+    addItem(theme->parts.transformRotateCcw());
+    setOfferCapture(false);
+  }
+
+  void setupTooltips(TooltipManager* tooltipManager)
+  {
+    tooltipManager->addTooltipFor(at(0), "Flip Selection Horizontal", BOTTOM);
+    tooltipManager->addTooltipFor(at(1), "Flip Selection Vertical", BOTTOM);
+    tooltipManager->addTooltipFor(at(2), "Rotate Selection 90\xc2\xb0 CW", BOTTOM);
+    tooltipManager->addTooltipFor(at(3), "Rotate Selection 90\xc2\xb0 CCW", BOTTOM);
+  }
+
+  void updateEnabledState()
+  {
+    Context* context = UIContext::instance();
+    context->updateFlags();
+
+    // A command is holding the document right now (e.g. New Layer), keep the last state.
+    if (context->checkFlags(ContextFlags::HasActiveDocument) &&
+        !context->checkFlags(ContextFlags::ActiveDocumentIsReadable))
+      return;
+
+    for (int i = 0; i < 4; ++i)
+    {
+      Command* command = commandFor(i);
+      at(i)->setEnabled(command && command->isEnabled(context));
+    }
+  }
+
+protected:
+  void onItemChange(Item* item) override
+  {
+    ButtonSet::onItemChange(item);
+
+    int index = 0;
+    while (index < 3 && item != at(index))
+      ++index;
+
+    Params params;
+    params.set(param::kTarget, "mask");
+    switch (index)
+    {
+    case 0:
+      params.set(param::kOrientation, "horizontal");
+      break;
+    case 1:
+      params.set(param::kOrientation, "vertical");
+      break;
+    case 2:
+      params.set(param::kAngle, "90");
+      break;
+    case 3:
+      params.set(param::kAngle, "-90");
+      break;
+    }
+
+    deselectItems();
+    releaseFocus();
+
+    if (Command* command = commandFor(index))
+      UIContext::instance()->executeCommand(command, params);
+  }
+
+  void onRightClick(Item* item) override { deselectItems(); }
+
+private:
+  static Command* commandFor(int index)
+  {
+    return CommandsModule::instance()->getCommandByName(index < 2 ? CommandId::Flip : CommandId::Rotate);
+  }
+};
+
 class ContextBar::SymmetryField : public ButtonSet
 {
 public:
@@ -1622,6 +1706,9 @@ ContextBar::ContextBar()
   setup_mini_font(m_toleranceLabel);
   setup_mini_font(m_inkOpacityLabel);
 
+  addChild(m_transform = new TransformField());
+  m_transform->setVisible(false);
+
   addChild(m_symmetry = new SymmetryField());
   m_symmetry->setVisible(Preferences::instance().symmetryMode.enabled());
 
@@ -1652,11 +1739,13 @@ ContextBar::ContextBar()
   m_selectionMode->setupTooltips(tooltipManager);
   m_dropPixels->setupTooltips(tooltipManager);
   m_freehandAlgo->setupTooltips(tooltipManager);
+  m_transform->setupTooltips(tooltipManager);
   m_symmetry->setupTooltips(tooltipManager);
   m_symmetryOptions->setupTooltips(tooltipManager);
   m_zoomOptions->setupTooltips(tooltipManager);
 
   App::instance()->activeToolManager()->addObserver(this);
+  UIContext::instance()->addObserver(this);
 
   auto& pref = Preferences::instance();
   pref.symmetryMode.enabled.AfterChange.connect(base::Bind<void>(&ContextBar::onSymmetryModeChange, this));
@@ -1672,6 +1761,8 @@ ContextBar::ContextBar()
 
 ContextBar::~ContextBar()
 {
+  UIContext::instance()->removeObserver(this);
+
   // App::instance() may already be null if we're being destroyed during
   // ~App (m_instance is cleared before the UI members are torn down).
   if (App::instance())
@@ -1722,6 +1813,12 @@ void ContextBar::onActiveToolChange(tools::Tool* tool)
   {
     updateForTool(tool);
   }
+}
+
+void ContextBar::onActiveSiteChange(const doc::Site& site)
+{
+  if (m_transform->isVisible())
+    m_transform->updateEnabledState();
 }
 
 void ContextBar::onSymmetryModeChange()
@@ -1891,6 +1988,10 @@ void ContextBar::updateForTool(tools::Tool* tool)
   m_dropPixels->setVisible(false);
   m_selectBoxHelp->setVisible(false);
   m_zoomOptions->setVisible(isZoom);
+
+  m_transform->setVisible(hasSelectOptions);
+  if (hasSelectOptions)
+    m_transform->updateEnabledState();
 
   bool showSymmetry = Preferences::instance().symmetryMode.enabled() && (isPaint || isEffect || hasSelectOptions);
   m_symmetry->setVisible(showSymmetry);
