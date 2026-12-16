@@ -622,6 +622,8 @@
  "Rotate": "回転(&R)",
  "Rotate Canvas": "キャンバスを回転(&R)",
  "Rotate Selection": "選択範囲を回転",
+ "Rotate Selection 90° CCW": "選択範囲を反時計回りに90度回転",
+ "Rotate Selection 90° CW": "選択範囲を時計回りに90度回転",
  "Rotate Sprite 0°": "スプライトを0°回転",
  "Rotation Algorithm": "回転アルゴリズム",
  "Rotation Pivot": "回転ピボット",

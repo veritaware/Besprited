@@ -641,6 +641,8 @@
  "Rotate": "R&otate",
  "Rotate Canvas": "&Rotate Canvas",
  "Rotate Selection": "Rotate Selection",
+ "Rotate Selection 90° CCW": "Rotate Selection 90° CCW",
+ "Rotate Selection 90° CW": "Rotate Selection 90° CW",
  "Rotate Sprite 0°": "Rotate Sprite 0°",
  "Rotation Algorithm": "Rotation Algorithm",
  "Rotation Pivot": "Rotation Pivot",

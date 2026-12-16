@@ -641,6 +641,8 @@
  "Rotate": "旋转(&R)",
  "Rotate Canvas": "旋转画布(&R)",
  "Rotate Selection": "旋转选择",
+ "Rotate Selection 90° CCW": "逆时针旋转选择 90°",
+ "Rotate Selection 90° CW": "顺时针旋转选择 90°",
  "Rotate Sprite 0°": "旋转精灵 0°",
  "Rotation Algorithm": "旋转算法",
  "Rotation Pivot": "旋转枢轴",

@@ -641,6 +641,8 @@
  "Rotate": "&Ruota",
  "Rotate Canvas": "&Ruota tela",
  "Rotate Selection": "Ruota selezione",
+ "Rotate Selection 90° CCW": "Ruota selezione di 90° in senso antiorario",
+ "Rotate Selection 90° CW": "Ruota selezione di 90° in senso orario",
  "Rotate Sprite 0°": "Ruota sprite 0°",
  "Rotation Algorithm": "Algoritmo di rotazione",
  "Rotation Pivot": "Perno di rotazione",

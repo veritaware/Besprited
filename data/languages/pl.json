@@ -641,6 +641,8 @@
  "Rotate": "O&bróć",
  "Rotate Canvas": "&Obróć obszar roboczy",
  "Rotate Selection": "Obróć zaznaczenie",
+ "Rotate Selection 90° CCW": "Obróć zaznaczenie o 90° w lewo",
+ "Rotate Selection 90° CW": "Obróć zaznaczenie o 90° w prawo",
  "Rotate Sprite 0°": "Obróć sprite o 0°",
  "Rotation Algorithm": "Algorytm obrotu",
  "Rotation Pivot": "Punkt obrotu",
