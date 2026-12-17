@@ -641,6 +641,8 @@
  "Rotate": "Ro&tar",
  "Rotate Canvas": "&Rotacionar Tela",
  "Rotate Selection": "Rotacionar Seleção",
+ "Rotate Selection 90° CCW": "Rotacionar Seleção 90° no Sentido Anti-horário",
+ "Rotate Selection 90° CW": "Rotacionar Seleção 90° no Sentido Horário",
  "Rotate Sprite 0°": "Rotacionar Sprite 0°",
  "Rotation Algorithm": "Algoritmo de Rotação",
  "Rotation Pivot": "Pivô de Rotação",

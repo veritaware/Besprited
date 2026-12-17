@@ -641,6 +641,8 @@
  "Rotate": "Pivo&ter",
  "Rotate Canvas": "&Pivoter la toile",
  "Rotate Selection": "Pivoter la sélection",
+ "Rotate Selection 90° CCW": "Pivoter la sélection de 90° dans le sens anti-horaire",
+ "Rotate Selection 90° CW": "Pivoter la sélection de 90° dans le sens horaire",
  "Rotate Sprite 0°": "Pivoter le sprite de 0°",
  "Rotation Algorithm": "Algorithme de rotation",
  "Rotation Pivot": "Point de pivot",

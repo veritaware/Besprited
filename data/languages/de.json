@@ -641,6 +641,8 @@
  "Rotate": "&Drehen",
  "Rotate Canvas": "&Leinwand drehen",
  "Rotate Selection": "Auswahl drehen",
+ "Rotate Selection 90° CCW": "Auswahl um 90° gegen den Uhrzeigersinn drehen",
+ "Rotate Selection 90° CW": "Auswahl um 90° im Uhrzeigersinn drehen",
  "Rotate Sprite 0°": "Sprite um 0° drehen",
  "Rotation Algorithm": "Rotationsalgorithmus",
  "Rotation Pivot": "Rotationspunkt",

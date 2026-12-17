@@ -641,6 +641,8 @@
  "Rotate": "&घुमाएँ",
  "Rotate Canvas": "&कैनवास घुमाएँ",
  "Rotate Selection": "चयन घुमाएँ",
+ "Rotate Selection 90° CCW": "चयन को 90° वामावर्त घुमाएँ",
+ "Rotate Selection 90° CW": "चयन को 90° दक्षिणावर्त घुमाएँ",
  "Rotate Sprite 0°": "स्प्राइट को 0° घुमाएँ",
  "Rotation Algorithm": "रोटेशन एल्गोरिदम",
  "Rotation Pivot": "रोटेशन पिवट",

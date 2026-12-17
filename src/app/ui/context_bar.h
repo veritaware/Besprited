@@ -16,6 +16,7 @@
 #include "base/connection.h"
 #include "base/observable.h"
 #include "doc/brush.h"
+#include "doc/context_observer.h"
 #include "ui/box.h"
 
 #include <vector>
@@ -44,7 +45,8 @@ class BrushSlot;
 
 class ContextBar : public ui::Box,
                    public base::Observable<ContextBarObserver>,
-                   public tools::ActiveToolObserver
+                   public tools::ActiveToolObserver,
+                   public doc::ContextObserver
 {
 public:
   ContextBar();
@@ -97,6 +99,9 @@ private:
   // ActiveToolObserver impl
   void onActiveToolChange(tools::Tool* tool) override;
 
+  // ContextObserver impl
+  void onActiveSiteChange(const doc::Site& site) override;
+
   class BrushTypeField;
   class BrushAngleField;
   class BrushSizeField;
@@ -115,8 +120,10 @@ private:
   class FreehandAlgorithmField;
   class BrushPatternField;
   class EyedropperField;
+  class SharedSlot;
   class DropPixelsField;
   class AutoSelectLayerField;
+  class TransformField;
   class SymmetryField;
   class SymmetryOptionsField;
   class ZoomOptionsField;
@@ -149,6 +156,7 @@ private:
   DropPixelsField* m_dropPixels;
   doc::BrushRef m_activeBrush;
   ui::Label* m_selectBoxHelp;
+  TransformField* m_transform;
   SymmetryField* m_symmetry;
   SymmetryOptionsField* m_symmetryOptions;
   ZoomOptionsField* m_zoomOptions;

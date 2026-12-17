@@ -641,6 +641,8 @@
  "Rotate": "&تدوير",
  "Rotate Canvas": "&تدوير اللوحة",
  "Rotate Selection": "تدوير التحديد",
+ "Rotate Selection 90° CCW": "تدوير التحديد 90° عكس اتجاه عقارب الساعة",
+ "Rotate Selection 90° CW": "تدوير التحديد 90° في اتجاه عقارب الساعة",
  "Rotate Sprite 0°": "تدوير السبرايت 0°",
  "Rotation Algorithm": "خوارزمية التدوير",
  "Rotation Pivot": "محور التدوير",

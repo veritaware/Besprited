@@ -639,6 +639,8 @@
  "Rotate": "Putar",
  "Rotate Canvas": "&Putar Kanvas",
  "Rotate Selection": "Putar Seleksi",
+ "Rotate Selection 90° CCW": "Putar Seleksi 90° Berlawanan Arah Jarum Jam",
+ "Rotate Selection 90° CW": "Putar Seleksi 90° Searah Jarum Jam",
  "Rotate Sprite 0°": "Putar Sprite 0°",
  "Rotation Algorithm": "Algoritma Rotasi",
  "Rotation Pivot": "Poros Rotasi",

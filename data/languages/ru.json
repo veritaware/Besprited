@@ -641,6 +641,8 @@
  "Rotate": "П&овернуть",
  "Rotate Canvas": "&Повернуть холст",
  "Rotate Selection": "Повернуть выделение",
+ "Rotate Selection 90° CCW": "Повернуть выделение на 90° против часовой стрелки",
+ "Rotate Selection 90° CW": "Повернуть выделение на 90° по часовой стрелке",
  "Rotate Sprite 0°": "Повернуть спрайт на 0°",
  "Rotation Algorithm": "Алгоритм вращения",
  "Rotation Pivot": "Ось вращения",

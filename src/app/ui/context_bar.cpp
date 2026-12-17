@@ -21,6 +21,7 @@
 #include "app/commands/command.h"
 #include "app/commands/commands.h"
 #include "app/commands/params.h"
+#include "app/context_flags.h"
 #include "app/document.h"
 #include "app/ini_file.h"
 #include "app/modules/gfx.h"
@@ -983,6 +984,16 @@ public:
     onOpaqueChange();
   }
 
+protected:
+  // Keeps room for the color button while it's hidden, so the items to the right don't move.
+  void onSizeHint(SizeHintEvent& ev) override
+  {
+    const gfx::Size icon = m_icon.sizeHint();
+    const gfx::Size color = m_maskColor.sizeHint();
+    ev.setSizeHint(
+        gfx::Size(icon.w + childSpacing() + color.w + border().width(), MAX(icon.h, color.h) + border().height()));
+  }
+
 private:
   void onPopup()
   {
@@ -1259,6 +1270,20 @@ protected:
   }
 };
 
+// Holds fields shown one at a time, always taking the size of the biggest one.
+class ContextBar::SharedSlot : public HBox
+{
+protected:
+  void onSizeHint(SizeHintEvent& ev) override
+  {
+    gfx::Size size;
+    for (Widget* child : children())
+      size = size.createUnion(child->sizeHint());
+
+    ev.setSizeHint(size);
+  }
+};
+
 class ContextBar::DropPixelsField : public ButtonSet
 {
 public:
@@ -1369,6 +1394,89 @@ protected:
     Preferences::instance().editor.autoSelectLayer(isSelected());
 
     releaseFocus();
+  }
+};
+
+// Shortcuts to the selection items of the Edit menu.
+class ContextBar::TransformField : public ButtonSet
+{
+public:
+  TransformField()
+    : ButtonSet(4)
+  {
+    SkinTheme* theme = SkinTheme::instance();
+    addItem(theme->parts.transformFlipHorizontal());
+    addItem(theme->parts.transformFlipVertical());
+    addItem(theme->parts.transformRotateCw());
+    addItem(theme->parts.transformRotateCcw());
+    setOfferCapture(false);
+  }
+
+  void setupTooltips(TooltipManager* tooltipManager)
+  {
+    tooltipManager->addTooltipFor(at(0), "Flip Selection Horizontal", BOTTOM);
+    tooltipManager->addTooltipFor(at(1), "Flip Selection Vertical", BOTTOM);
+    tooltipManager->addTooltipFor(at(2), "Rotate Selection 90\xc2\xb0 CW", BOTTOM);
+    tooltipManager->addTooltipFor(at(3), "Rotate Selection 90\xc2\xb0 CCW", BOTTOM);
+  }
+
+  void updateEnabledState()
+  {
+    Context* context = UIContext::instance();
+    context->updateFlags();
+
+    // The document is locked for a moment (a running command, data recovery backup), keep the last state.
+    if (context->checkFlags(ContextFlags::HasActiveDocument) &&
+        !context->checkFlags(ContextFlags::ActiveDocumentIsWritable))
+      return;
+
+    for (int i = 0; i < 4; ++i)
+    {
+      Command* command = commandFor(i);
+      at(i)->setEnabled(command && command->isEnabled(context));
+    }
+  }
+
+protected:
+  void onItemChange(Item* item) override
+  {
+    ButtonSet::onItemChange(item);
+
+    int index = 0;
+    while (index < 3 && item != at(index))
+      ++index;
+
+    Params params;
+    params.set(param::kTarget, "mask");
+    switch (index)
+    {
+    case 0:
+      params.set(param::kOrientation, "horizontal");
+      break;
+    case 1:
+      params.set(param::kOrientation, "vertical");
+      break;
+    case 2:
+      params.set(param::kAngle, "90");
+      break;
+    case 3:
+      params.set(param::kAngle, "-90");
+      break;
+    }
+
+    deselectItems();
+    releaseFocus();
+
+    if (Command* command = commandFor(index))
+      UIContext::instance()->executeCommand(command, params);
+  }
+
+  void onRightClick(Item* item) override { deselectItems(); }
+
+private:
+  static Command* commandFor(int index)
+  {
+    return CommandsModule::instance()->getCommandByName(index < 2 ? CommandId::Flip : CommandId::Rotate);
   }
 };
 
@@ -1578,8 +1686,11 @@ ContextBar::ContextBar()
   setBgColor(theme->colors.workspace());
 
   addChild(m_selectionOptionsBox = new HBox());
-  m_selectionOptionsBox->addChild(m_dropPixels = new DropPixelsField());
-  m_selectionOptionsBox->addChild(m_selectionMode = new SelectionModeField);
+  Box* modeSlot = new SharedSlot();
+  modeSlot->noBorderNoChildSpacing();
+  modeSlot->addChild(m_dropPixels = new DropPixelsField());
+  modeSlot->addChild(m_selectionMode = new SelectionModeField);
+  m_selectionOptionsBox->addChild(modeSlot);
   m_selectionOptionsBox->addChild(m_transparentColor = new TransparentColorField(this));
   m_selectionOptionsBox->addChild(m_pivot = new PivotField);
   m_selectionOptionsBox->addChild(m_rotAlgo = new RotAlgorithmField());
@@ -1622,6 +1733,9 @@ ContextBar::ContextBar()
   setup_mini_font(m_toleranceLabel);
   setup_mini_font(m_inkOpacityLabel);
 
+  addChild(m_transform = new TransformField());
+  m_transform->setVisible(false);
+
   addChild(m_symmetry = new SymmetryField());
   m_symmetry->setVisible(Preferences::instance().symmetryMode.enabled());
 
@@ -1652,11 +1766,13 @@ ContextBar::ContextBar()
   m_selectionMode->setupTooltips(tooltipManager);
   m_dropPixels->setupTooltips(tooltipManager);
   m_freehandAlgo->setupTooltips(tooltipManager);
+  m_transform->setupTooltips(tooltipManager);
   m_symmetry->setupTooltips(tooltipManager);
   m_symmetryOptions->setupTooltips(tooltipManager);
   m_zoomOptions->setupTooltips(tooltipManager);
 
   App::instance()->activeToolManager()->addObserver(this);
+  UIContext::instance()->addObserver(this);
 
   auto& pref = Preferences::instance();
   pref.symmetryMode.enabled.AfterChange.connect(base::Bind<void>(&ContextBar::onSymmetryModeChange, this));
@@ -1672,6 +1788,8 @@ ContextBar::ContextBar()
 
 ContextBar::~ContextBar()
 {
+  UIContext::instance()->removeObserver(this);
+
   // App::instance() may already be null if we're being destroyed during
   // ~App (m_instance is cleared before the UI members are torn down).
   if (App::instance())
@@ -1722,6 +1840,12 @@ void ContextBar::onActiveToolChange(tools::Tool* tool)
   {
     updateForTool(tool);
   }
+}
+
+void ContextBar::onActiveSiteChange(const doc::Site& site)
+{
+  if (m_transform->isVisible())
+    m_transform->updateEnabledState();
 }
 
 void ContextBar::onSymmetryModeChange()
@@ -1892,6 +2016,10 @@ void ContextBar::updateForTool(tools::Tool* tool)
   m_selectBoxHelp->setVisible(false);
   m_zoomOptions->setVisible(isZoom);
 
+  m_transform->setVisible(hasSelectOptions);
+  if (hasSelectOptions)
+    m_transform->updateEnabledState();
+
   bool showSymmetry = Preferences::instance().symmetryMode.enabled() && (isPaint || isEffect || hasSelectOptions);
   m_symmetry->setVisible(showSymmetry);
   m_symmetry->updateWithCurrentDocument();
@@ -1906,7 +2034,11 @@ void ContextBar::updateForTool(tools::Tool* tool)
 
 void ContextBar::updateForMovingPixels()
 {
-  tools::Tool* tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee);
+  // Keep the options of the selected selection tool, so the items don't move
+  // (not the active one, which can be a quick tool like the eyedropper).
+  tools::Tool* tool = App::instance()->activeToolManager()->selectedTool();
+  if (!tool || !tool->getInk(0)->isSelection())
+    tool = App::instance()->toolBox()->getToolById(tools::WellKnownTools::RectangularMarquee);
   if (tool)
     updateForTool(tool);
 

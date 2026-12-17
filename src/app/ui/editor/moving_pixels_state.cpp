@@ -102,9 +102,7 @@ MovingPixelsState::MovingPixelsState(Editor* editor, MouseMessage* msg, PixelsMo
   m_editor->addObserver(this);
   m_observingEditor = true;
 
-  ContextBar* contextBar = App::instance()->contextBar();
-  contextBar->updateForMovingPixels();
-  contextBar->addObserver(this);
+  App::instance()->contextBar()->addObserver(this);
 }
 
 MovingPixelsState::~MovingPixelsState()
@@ -140,6 +138,10 @@ void MovingPixelsState::rotate(double angle)
 void MovingPixelsState::onEnterState(Editor* editor)
 {
   StandbyState::onEnterState(editor);
+
+  // Not in the constructor: commands look disabled until the editor is in this state, and disabling a
+  // button under the mouse makes it ignore clicks until the mouse moves.
+  App::instance()->contextBar()->updateForMovingPixels();
 
   update_screen_for_document(editor->document());
 }

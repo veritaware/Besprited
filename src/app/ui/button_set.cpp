@@ -94,7 +94,7 @@ void ButtonSet::Item::onPaint(ui::PaintEvent& ev)
   if (!gfx::is_transparent(bgColor()))
     g->fillRect(bgColor(), g->getClipBounds());
 
-  if (isSelected() || hasMouseOver())
+  if (isEnabled() && (isSelected() || hasMouseOver()))
   {
     if (hasCapture())
     {
@@ -133,7 +133,9 @@ void ButtonSet::Item::onPaint(ui::PaintEvent& ev)
   {
     she::Surface* bmp = m_icon->bitmap(0);
 
-    if (isSelected() && hasCapture())
+    if (!isEnabled())
+      g->drawColoredRgbaSurface(bmp, theme->colors.disabled(), iconRc.x, iconRc.y);
+    else if (isSelected() && hasCapture())
       g->drawColoredRgbaSurface(bmp, theme->colors.buttonSelectedText(), iconRc.x, iconRc.y);
     else if (m_mono)
       g->drawColoredRgbaSurface(bmp, theme->colors.buttonNormalText(), iconRc.x, iconRc.y);
@@ -177,6 +179,9 @@ bool ButtonSet::Item::onProcessMessage(ui::Message* msg)
     break;
 
   case ui::kMouseDownMessage:
+    if (!isEnabled())
+      return true;
+
     // Only for single-item and trigerred on mouse up ButtonSets: We
     // save the current selected item to restore it just in case the
     // user leaves the ButtonSet without releasing the mouse button
