@@ -59,6 +59,8 @@ build
 *.xcuserstate
 *.xcuserdatad
 *.xcuserdata
+/bundle
+*.dmg
 
 # --- CMake generated files
 CMakeFiles/
