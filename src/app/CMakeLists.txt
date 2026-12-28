@@ -234,6 +234,7 @@ add_library(app-lib
   commands/cmd_modify_selection.cpp
   commands/cmd_move_cel.cpp
   commands/cmd_move_mask.cpp
+  commands/cmd_nudge_cel.cpp
   commands/cmd_new_brush.cpp
   commands/cmd_new_file.cpp
   commands/cmd_new_frame.cpp

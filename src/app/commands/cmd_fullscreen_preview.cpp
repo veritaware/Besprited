@@ -15,6 +15,7 @@
 #include "app/app_render.h"
 #include "app/commands/command.h"
 #include "app/commands/commands.h"
+#include "app/commands/params.h"
 #include "app/console.h"
 #include "app/context.h"
 #include "app/modules/editors.h"
@@ -125,6 +126,18 @@ protected:
       Command* command = nullptr;
       Params params;
       KeyboardShortcuts::instance()->getCommandFromKeyMessage(msg, &command, &params);
+
+      // Modifiers alone don't close the preview (they're part of the shortcuts)
+      if (keyMsg->scancode() >= kKeyFirstModifierScancode || keyMsg->scancode() == kKeyCommand)
+        return true;
+
+      // Plain arrows change frames here too
+      if (keyMsg->scancode() == kKeyLeft || keyMsg->scancode() == kKeyRight)
+      {
+        command = CommandsModule::instance()->getCommandByName(
+            keyMsg->scancode() == kKeyLeft ? CommandId::GotoPreviousFrame : CommandId::GotoNextFrame);
+        params.clear();
+      }
 
       // Change frame
       if (command != nullptr &&

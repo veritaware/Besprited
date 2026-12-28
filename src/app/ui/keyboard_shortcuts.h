@@ -86,6 +86,7 @@ enum class KeyAction
   WheelScrollH = 0x00080000,
   WheelScrollV = 0x00100000,
   WheelZoom = 0x00200000,
+  MoveByGrid = 0x00400000,
 };
 
 inline KeyAction operator&(KeyAction a, KeyAction b)
@@ -132,6 +133,8 @@ public:
   std::string triggerString() const;
 
 private:
+  bool matches(ui::Message* msg, ui::KeyModifiers modifiers) const;
+
   KeyType m_type;
   ui::Accelerators m_accels;      // Default accelerators (from gui.xml)
   ui::Accelerators m_users;       // User-defined accelerators

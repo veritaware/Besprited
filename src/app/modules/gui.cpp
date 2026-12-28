@@ -40,6 +40,7 @@
 #include "base/memory.h"
 #include "base/path.h"
 #include "base/string.h"
+#include "base/time.h"
 #include "doc/sprite.h"
 #include "she/display.h"
 #include "she/error.h"
@@ -79,6 +80,9 @@ protected:
   // LayoutIO implementation
   std::string loadLayout(Widget* widget) override;
   void saveLayout(Widget* widget, const std::string& str) override;
+
+private:
+  base::tick_t m_lastNudge = 0;
 };
 
 static she::Display* main_display = nullptr;
@@ -540,6 +544,16 @@ bool CustomizedGuiManager::onProcessMessage(Message* msg)
             {
               // OK, so we can execute the command represented
               // by the pressed-key in the message...
+
+              // Holding an arrow key moves cels at a slower pace than the key repeat
+              if (command->id() == CommandId::NudgeCel)
+              {
+                const base::tick_t now = base::current_tick();
+                if (static_cast<KeyMessage*>(msg)->repeat() && now - m_lastNudge < 100)
+                  return true;
+                m_lastNudge = now;
+              }
+
               UIContext::instance()->executeCommand(command, key->params());
               return true;
             }
