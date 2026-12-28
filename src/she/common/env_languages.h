@@ -12,7 +12,7 @@
 namespace she
 {
 
-// ISO 639 codes of the message languages requested by the POSIX locale
+// Tags ("pl", "zh_TW") of the message languages requested by the POSIX locale
 // variables, with gettext's precedence. Arguments may be null. Returns
 // nothing when no locale is set at all.
 inline std::vector<std::string> languages_from_env(const char* language, const char* lcAll, const char* lcMessages,
@@ -30,10 +30,11 @@ inline std::vector<std::string> languages_from_env(const char* language, const c
   if (locale.empty())
     return {};
 
-  const auto code = [](std::string_view name) { return std::string(name.substr(0, name.find_first_of("_.@"))); };
+  // Drop the encoding and modifier, keep the region.
+  const auto tag = [](std::string_view name) { return std::string(name.substr(0, name.find_first_of(".@"))); };
 
   // The "C" locale means untranslated, and makes gettext ignore LANGUAGE.
-  if (code(locale) == "C" || code(locale) == "POSIX")
+  if (tag(locale) == "C" || tag(locale) == "POSIX")
     return {"en"};
 
   std::vector<std::string> result;
@@ -42,10 +43,10 @@ inline std::vector<std::string> languages_from_env(const char* language, const c
   {
     const auto colon = list.find(':');
     if (const auto item = list.substr(0, colon); !item.empty())
-      result.push_back(code(item));
+      result.push_back(tag(item));
     list.remove_prefix(colon == std::string_view::npos ? list.size() : colon + 1);
   }
-  result.push_back(code(locale));
+  result.push_back(tag(locale));
   return result;
 }
 

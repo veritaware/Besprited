@@ -11,6 +11,7 @@
 #include <iostream>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -198,16 +199,32 @@ const std::string& getLanguage()
   return language;
 }
 
+// Traditional or Simplified, going by the script and then by the region.
+static const char* matchChinese(std::string_view subtags)
+{
+  const auto has = [subtags](std::string_view subtag) { return subtags.find(subtag) != std::string_view::npos; };
+  if (has("Hant"))
+    return "zh_TW";
+  if (has("Hans"))
+    return "zh";
+  return (has("TW") || has("HK") || has("MO")) ? "zh_TW" : "zh";
+}
+
 std::string matchLanguage(const std::vector<std::string>& preferred)
 {
   // ISO 639 code -> language id. Keep in sync with the options.xml list.
   static const std::unordered_map<std::string, std::string> ids = {
       {"de", "de"}, {"en", "en"}, {"es", "es"}, {"fr", "fr"}, {"id", "id"}, {"it", "it"},
-      {"ja", "jp"}, {"ko", "kr"}, {"pl", "pl"}, {"pt", "pt"}, {"ru", "ru"}, {"zh", "zh"},
+      {"ja", "jp"}, {"ko", "kr"}, {"pl", "pl"}, {"pt", "pt"}, {"ru", "ru"},
   };
 
-  for (const auto& code : preferred)
+  for (const auto& tag : preferred)
   {
+    const auto end = tag.find_first_of("_-");
+    const std::string code = tag.substr(0, end);
+    if (code == "zh")
+      return matchChinese(std::string_view(tag).substr(code.size()));
+
     auto it = ids.find(code);
     if (it != ids.end())
       return it->second;

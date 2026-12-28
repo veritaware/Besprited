@@ -889,7 +889,12 @@ public:
     if (SDL_Locale** locales = SDL_GetPreferredLocales(nullptr))
     {
       for (SDL_Locale** it = locales; *it; ++it)
-        languages.emplace_back((*it)->language);
+      {
+        std::string tag = (*it)->language;
+        if ((*it)->country)
+          tag += std::string("_") + (*it)->country;
+        languages.push_back(std::move(tag));
+      }
       SDL_free(locales);
     }
     return languages;

@@ -277,6 +277,12 @@ void SkinTheme::loadSheet(const std::string& skinId)
   }
 }
 
+// "zh_TW" can use the fonts made for "zh"
+static std::string baseLanguage(const std::string& lang)
+{
+  return lang.substr(0, lang.find('_'));
+}
+
 void SkinTheme::loadFonts(const std::string& skinId)
 {
   using FontList = std::vector<std::pair<std::string, size_t>>;
@@ -322,6 +328,7 @@ void SkinTheme::loadFonts(const std::string& skinId)
           std::make_pair("skins/" + skinId + "/font-" + getLanguage() + ".ttf", 8),
           std::make_pair("skins/" + skinId + "/font-" + getLanguage() + ".png", 7),
           std::make_pair("fonts/noto-" + getLanguage() + ".ttf", 8),
+          std::make_pair("fonts/noto-" + baseLanguage(getLanguage()) + ".ttf", 8),
           std::make_pair("skins/" + skinId + "/font.otf", 8),
           std::make_pair("skins/" + skinId + "/font.ttf", 8),
           std::make_pair("skins/" + skinId + "/font.png", 7),
@@ -361,6 +368,7 @@ void SkinTheme::loadFonts(const std::string& skinId)
           std::make_pair("skins/" + skinId + "/font-" + getLanguage() + ".otf", 6),
           std::make_pair("skins/" + skinId + "/font-" + getLanguage() + ".ttf", 6),
           std::make_pair("fonts/noto-" + getLanguage() + ".ttf", 6),
+          std::make_pair("fonts/noto-" + baseLanguage(getLanguage()) + ".ttf", 6),
           std::make_pair("skins/" + skinId + "/minifont.otf", 6),
           std::make_pair("skins/" + skinId + "/minifont.ttf", 6),
           std::make_pair("skins/" + skinId + "/minifont.png", 6),
@@ -456,25 +464,25 @@ void collectFontFamily(const tinyxml2::XMLElement* family, const std::string& la
         Entry{name, static_cast<size_t>(strtoul(size ? size : "8", nullptr, 10)), splitCommaList(lang ? lang : "")});
   }
 
-  const Entry* chosen = nullptr;
-  const Entry* defaultEntry = nullptr;
-  for (const auto& entry : entries)
+  const auto findFor = [&entries](const std::string& code) -> const Entry*
   {
-    if (!entry.langs.empty())
+    for (const auto& entry : entries)
     {
-      if (std::ranges::find(entry.langs, lang) != entry.langs.end())
-      {
-        chosen = &entry;
-        break;
-      }
+      if (std::ranges::find(entry.langs, code) != entry.langs.end())
+        return &entry;
     }
-    else if (!defaultEntry)
-    {
-      defaultEntry = &entry;
-    }
-  }
+    return nullptr;
+  };
+
+  const Entry* chosen = findFor(lang);
   if (!chosen)
-    chosen = defaultEntry;
+    chosen = findFor(baseLanguage(lang));
+  if (!chosen)
+  {
+    const auto it = std::ranges::find_if(entries, [](const Entry& entry) { return entry.langs.empty(); });
+    if (it != entries.end())
+      chosen = &*it;
+  }
 
   auto addEntry = [&](const Entry* entry)
   {
