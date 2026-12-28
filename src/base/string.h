@@ -24,6 +24,10 @@ std::string to_utf8(const std::wstring& widestring);
 std::wstring from_utf8(const std::string& utf8string);
 
 int utf8_length(const std::string& utf8string);
+// Unlike tolower()/toupper(), these are safe for any code point.
+int codepoint_to_lower(int chr);
+int codepoint_to_upper(int chr);
+
 int utf8_icmp(const std::string& a, const std::string& b, int n = 0);
 
 template <typename SubIterator> class utf8_iteratorT

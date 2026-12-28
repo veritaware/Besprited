@@ -11,7 +11,7 @@
 
 #include "base/debug.h"
 #include "base/string.h"
-#include <cctype>
+#include <cwctype>
 #include <vector>
 
 #ifdef _WIN32
@@ -55,7 +55,7 @@ std::string string_to_lower(const std::string& original)
   auto end(result.end());
   while (it != end)
   {
-    *it = std::tolower(*it);
+    *it = std::towlower(*it);
     ++it;
   }
   return to_utf8(result);
@@ -68,7 +68,7 @@ std::string string_to_upper(const std::string& original)
   auto end(result.end());
   while (it != end)
   {
-    *it = std::toupper(*it);
+    *it = std::towupper(*it);
     ++it;
   }
   return to_utf8(result);
@@ -195,6 +195,17 @@ std::wstring from_utf8(const std::string& src)
 
 #endif
 
+// wint_t is 16-bit on Windows, so code points above the BMP are left as they are.
+int codepoint_to_lower(int chr)
+{
+  return (chr >= 0 && chr <= 0xFFFF) ? static_cast<int>(std::towlower(chr)) : chr;
+}
+
+int codepoint_to_upper(int chr)
+{
+  return (chr >= 0 && chr <= 0xFFFF) ? static_cast<int>(std::towupper(chr)) : chr;
+}
+
 int utf8_length(const std::string& utf8string)
 {
   utf8_const_iterator it(utf8string.begin());
@@ -217,8 +228,8 @@ int utf8_icmp(const std::string& a, const std::string& b, int n)
 
   for (; (n == 0 || i < n) && a_it != a_end && b_it != b_end; ++a_it, ++b_it, ++i)
   {
-    const int a_chr = std::tolower(*a_it);
-    const int b_chr = std::tolower(*b_it);
+    const int a_chr = codepoint_to_lower(*a_it);
+    const int b_chr = codepoint_to_lower(*b_it);
 
     if (a_chr < b_chr)
       return -1;
