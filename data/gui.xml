@@ -71,8 +71,8 @@
       <key command="DuplicateLayer" shortcut="Ctrl+J" mac="Cmd+J" />
       <key command="MergeDownLayer" shortcut="Ctrl+E" mac="Cmd+E" />
       <key command="FlattenLayers" shortcut="Ctrl+Shift+E" mac="Cmd+Shift+E" />
-      <key command="GotoPreviousLayer" shortcut="Down" context="Normal" label="LYR&gt;"/>
-      <key command="GotoNextLayer" shortcut="Up" context="Normal" label="LYR&lt;"/>
+      <key command="GotoPreviousLayer" shortcut="Ctrl+Down" mac="Cmd+Down" label="LYR&gt;"/>
+      <key command="GotoNextLayer" shortcut="Ctrl+Up" mac="Cmd+Up" label="LYR&lt;"/>
       <!-- Frame -->
       <key command="NewFrame" shortcut="Alt+N" label="FRM+"/>
       <key command="NewFrame" shortcut="Alt+B">
@@ -93,8 +93,8 @@
       </key>
       <key command="ReverseFrames" shortcut="Alt+I" />
       <key command="GotoFirstFrame" shortcut="Home" />
-      <key command="GotoPreviousFrame" shortcut="Left" context="Normal" />
-      <key command="GotoNextFrame" shortcut="Right" context="Normal" />
+      <key command="GotoPreviousFrame" shortcut="Ctrl+Left" mac="Cmd+Left" />
+      <key command="GotoNextFrame" shortcut="Ctrl+Right" mac="Cmd+Right" />
       <key command="GotoPreviousFrameWithSameTag" shortcut="," />
       <key command="GotoNextFrameWithSameTag" shortcut="." />
       <key command="GotoLastFrame" shortcut="End" />
@@ -380,6 +380,20 @@
         <param name="quantity" value="1" />
       </key>
 
+      <!-- Move cels with arrows when the move tool is selected -->
+      <key command="NudgeCel" shortcut="Left" context="MoveTool">
+        <param name="direction" value="left" />
+      </key>
+      <key command="NudgeCel" shortcut="Right" context="MoveTool">
+        <param name="direction" value="right" />
+      </key>
+      <key command="NudgeCel" shortcut="Up" context="MoveTool">
+        <param name="direction" value="up" />
+      </key>
+      <key command="NudgeCel" shortcut="Down" context="MoveTool">
+        <param name="direction" value="down" />
+      </key>
+
       <key command="NewBrush" shortcut="Ctrl+B" mac="Cmd+B" />
       <key command="NewSpriteFromSelection" shortcut="Ctrl+Alt+N" mac="Cmd+Alt+N" />
 
@@ -496,6 +510,8 @@
 
       <!-- Modifiers for move tool -->
       <key action="AutoSelectLayer" shortcut="Ctrl" mac="Cmd" />
+      <!-- Arrow keys move cels by the grid size instead of one pixel -->
+      <key action="MoveByGrid" shortcut="Shift" />
 
       <!-- Modifiers for freehand tool controller  -->
       <key action="StraightLineFromLastPoint" shortcut="Shift" />

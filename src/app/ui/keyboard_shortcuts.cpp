@@ -59,6 +59,7 @@ static struct
     {"WheelZoom", "Zoom", app::KeyAction::WheelZoom},
     {"LeftMouseButton", "Trigger Left Mouse Button", app::KeyAction::LeftMouseButton},
     {"RightMouseButton", "Trigger Right Mouse Button", app::KeyAction::RightMouseButton},
+    {"MoveByGrid", "Move by Grid", app::KeyAction::MoveByGrid},
     {nullptr, nullptr, app::KeyAction::None}};
 
 const char* get_shortcut(tinyxml2::XMLElement* elem)
@@ -90,6 +91,12 @@ std::string get_user_friendly_string_for_keyaction(app::KeyAction action)
       return actions[c].userfriendly;
   }
   return "";
+}
+
+bool is_frame_or_layer_navigation(const std::string& command)
+{
+  return command == app::CommandId::GotoPreviousFrame || command == app::CommandId::GotoNextFrame ||
+         command == app::CommandId::GotoPreviousLayer || command == app::CommandId::GotoNextLayer;
 }
 
 } // anonymous namespace
@@ -175,6 +182,7 @@ Key::Key(KeyAction action)
     m_keycontext = KeyContext::SelectionTool;
     break;
   case KeyAction::AutoSelectLayer:
+  case KeyAction::MoveByGrid:
     m_keycontext = KeyContext::MoveTool;
     break;
   case KeyAction::StraightLineFromLastPoint:
@@ -259,21 +267,49 @@ void Key::add(const ui::Accelerator& accel, KeySource source)
   accels->add(accel);
 }
 
+bool Key::matches(Message* msg, KeyModifiers modifiers) const
+{
+  if (m_keycontext != KeyContext::Any && m_keycontext != KeyboardShortcuts::instance()->getCurrentKeyContext())
+    return false;
+
+  const auto* keyMsg = static_cast<KeyMessage*>(msg);
+  for (const Accelerator& accel : accels())
+  {
+    if (accel.isPressed(modifiers, keyMsg->scancode(), keyMsg->unicodeChar()))
+      return true;
+  }
+  return false;
+}
+
 bool Key::isPressed(Message* msg) const
 {
   ASSERT(dynamic_cast<KeyMessage*>(msg) != nullptr);
 
-  for (const Accelerator& accel : accels())
+  if (matches(msg, msg->modifiers()))
+    return true;
+
+  // Move tool commands also match while "Move by Grid" is held, unless
+  // some other shortcut is bound to the exact combination.
+  if (m_type != KeyType::Command || m_keycontext != KeyContext::MoveTool)
+    return false;
+
+  bool byGrid = false;
+  for (const Key* key : *KeyboardShortcuts::instance())
   {
-    if (accel.isPressed(msg->modifiers(), static_cast<KeyMessage*>(msg)->scancode(),
-                        static_cast<KeyMessage*>(msg)->unicodeChar()) &&
-        (m_keycontext == KeyContext::Any || m_keycontext == KeyboardShortcuts::instance()->getCurrentKeyContext()))
+    if (key->matches(msg, msg->modifiers()))
+      return false;
+
+    if (key->type() != KeyType::Action || key->action() != KeyAction::MoveByGrid)
+      continue;
+
+    for (const Accelerator& accel : key->accels())
     {
-      return true;
+      const int held = int(accel.modifiers());
+      if (held && (int(msg->modifiers()) & held) == held && matches(msg, KeyModifiers(int(msg->modifiers()) & ~held)))
+        byGrid = true;
     }
   }
-
-  return false;
+  return byGrid;
 }
 
 bool Key::isPressed() const
@@ -395,7 +431,13 @@ void KeyboardShortcuts::importCommands(tinyxml2::XMLHandle& handle, KeySource so
             keycontext = KeyContext::SelectionTool;
           else if (strcmp(keycontextstr, "Normal") == 0)
             keycontext = KeyContext::Normal;
+          else if (strcmp(keycontextstr, "MoveTool") == 0)
+            keycontext = KeyContext::MoveTool;
         }
+
+        // These were bound to the "Normal" context in older user files.
+        if (keycontext == KeyContext::Normal && is_frame_or_layer_navigation(command_name))
+          keycontext = KeyContext::Any;
 
         // Read params
         Params params;
@@ -797,10 +839,15 @@ KeyContext KeyboardShortcuts::getCurrentKeyContext()
 {
   Document* doc = UIContext::instance()->activeDocument();
 
-  if (doc && doc->isMaskVisible() && App::instance()->activeTool()->getInk(0)->isSelection())
-    return KeyContext::SelectionTool;
-  else
+  if (!doc)
     return KeyContext::Normal;
+
+  const auto ink = App::instance()->activeTool()->getInk(0);
+  if (ink->isCelMovement())
+    return KeyContext::MoveTool;
+  if (doc->isMaskVisible() && ink->isSelection())
+    return KeyContext::SelectionTool;
+  return KeyContext::Normal;
 }
 
 bool KeyboardShortcuts::getCommandFromKeyMessage(Message* msg, Command** command, Params* params)
