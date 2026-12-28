@@ -476,8 +476,10 @@ bool Accelerator::isPressed(KeyModifiers modifiers, KeyScancode scancode, int un
     unicodeChar = base::codepoint_to_lower(unicodeChar);
 
     /* without shift (because characters like '*' can be trigger with
-       "Shift+8", so we don't want "Shift+*") */
-    if (!(unicodeChar >= 'a' && unicodeChar <= 'z'))
+       "Shift+8", so we don't want "Shift+*"). Non-ASCII characters can be
+       letters, so keep it for them when the accelerator asks for it */
+    const bool wantsShift = unicodeChar > 127 && (m_modifiers & kKeyShiftModifier);
+    if (!(unicodeChar >= 'a' && unicodeChar <= 'z') && !wantsShift)
       modifiers = (KeyModifiers)((int)modifiers & ((int)~kKeyShiftModifier));
 
     scancode = kKeyNil;

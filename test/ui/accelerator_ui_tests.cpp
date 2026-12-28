@@ -66,3 +66,15 @@ TEST(Accelerator, NonAsciiUnicodeChar)
   // Shift is ignored for non-letters, and the scancode doesn't matter
   EXPECT_TRUE(accel.isPressed(kKeyShiftModifier, kKeyA, 0x0105));
 }
+
+TEST(Accelerator, ShiftWithNonAsciiChar)
+{
+  const Accelerator shifted("Shift+\xC3\x89"); // É
+  const int chr = shifted.unicodeChar();
+  EXPECT_TRUE(shifted.isPressed(kKeyShiftModifier, kKeyNil, chr));
+  EXPECT_FALSE(shifted.isPressed(kKeyNoneModifier, kKeyNil, chr));
+
+  // ASCII symbols keep ignoring Shift
+  EXPECT_FALSE(Accelerator("Shift+*").isPressed(kKeyShiftModifier, kKeyNil, '*'));
+  EXPECT_TRUE(Accelerator("*").isPressed(kKeyShiftModifier, kKeyNil, '*'));
+}
