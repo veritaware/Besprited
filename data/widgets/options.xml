@@ -26,7 +26,8 @@
               <label text="Language:" />
               <combobox id="language">
                 <listitem text="English" value="en" />
-                <listitem text="Chinese" value="zh" />
+                <listitem text="Chinese (Simplified)" value="zh" />
+                <listitem text="Chinese (Traditional)" value="zh_TW" />
                 <listitem text="French" value="fr" />
                 <listitem text="German" value="de" />
                 <!-- Hindi (hi) and Arabic (ar) disabled: no shaping/bidi support or font yet -->

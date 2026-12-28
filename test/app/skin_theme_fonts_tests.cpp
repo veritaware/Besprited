@@ -114,6 +114,26 @@ TEST(SkinThemeFonts, ALangMatchingEntryIsPreferredOverTheLanguagelessDefault)
   EXPECT_EQ("default.ttf", mainFonts[1].first) << "then the language-less default, as a fallback";
 }
 
+TEST(SkinThemeFonts, ARegionalLanguageFallsBackToTheBaseLanguageFont)
+{
+  auto doc = parse(R"(
+    <skin>
+      <fonts>
+        <family id="main_font">
+          <font name="default.ttf" size="8"/>
+          <font name="chinese.ttf" size="8" lang="zh"/>
+        </family>
+      </fonts>
+    </skin>
+  )");
+
+  std::vector<std::pair<std::string, size_t>> mainFonts, miniFonts;
+  parseFontFamiliesFromSkinXml(*doc, "zh_TW", resolveAll, mainFonts, miniFonts);
+
+  ASSERT_EQ(2u, mainFonts.size());
+  EXPECT_EQ("chinese.ttf", mainFonts[0].first);
+}
+
 TEST(SkinThemeFonts, WithNoLangMatchTheLanguagelessDefaultIsChosen)
 {
   auto doc = parse(R"(
