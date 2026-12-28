@@ -16,7 +16,6 @@
 #include "base/string.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <iterator>
 
@@ -231,8 +230,8 @@ int compare_filenames(const std::string& a, const std::string& b)
     }
     else
     {
-      a_chr = std::tolower(a_chr);
-      b_chr = std::tolower(b_chr);
+      a_chr = codepoint_to_lower(a_chr);
+      b_chr = codepoint_to_lower(b_chr);
 
       if (a_chr != b_chr)
         return a_chr - b_chr < 0 ? -1 : 1;

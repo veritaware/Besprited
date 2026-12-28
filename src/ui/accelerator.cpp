@@ -132,7 +132,7 @@ Accelerator::Accelerator(const std::string& str)
       }
 
       wchar_t wchr = wstr[0];
-      wchr = tolower(wchr);
+      wchr = base::codepoint_to_lower(wchr);
 
       if ((wchr >= 'a') && (wchr <= 'z'))
       {
@@ -277,7 +277,7 @@ bool Accelerator::operator==(const Accelerator& other) const
     if (m_scancode != kKeyNil)
       return true;
     else if (m_unicodeChar != 0)
-      return (std::tolower(m_unicodeChar) == std::tolower(other.m_unicodeChar));
+      return (base::codepoint_to_lower(m_unicodeChar) == base::codepoint_to_lower(other.m_unicodeChar));
     else // Only comparing modifiers, and they are equal
       return true;
   }
@@ -423,7 +423,7 @@ std::string Accelerator::toString() const
   if (m_unicodeChar)
   {
     std::wstring wideUnicodeChar;
-    wideUnicodeChar.push_back((wchar_t)toupper(m_unicodeChar));
+    wideUnicodeChar.push_back((wchar_t)base::codepoint_to_upper(m_unicodeChar));
     buf += base::to_utf8(wideUnicodeChar);
   }
   else if (m_scancode && m_scancode > 0 && m_scancode < (int)table_size)
@@ -473,7 +473,7 @@ bool Accelerator::isPressed(KeyModifiers modifiers, KeyScancode scancode, int un
   // For any other legal Unicode code
   else if (unicodeChar >= ' ')
   {
-    unicodeChar = std::tolower(unicodeChar);
+    unicodeChar = base::codepoint_to_lower(unicodeChar);
 
     /* without shift (because characters like '*' can be trigger with
        "Shift+8", so we don't want "Shift+*") */

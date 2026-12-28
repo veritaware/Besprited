@@ -55,3 +55,14 @@ TEST(Accelerator, ToString)
   EXPECT_EQ("+ Pad", Accelerator("Plus Pad").toString());
   EXPECT_EQ("+ Pad", Accelerator("+ Pad").toString());
 }
+
+TEST(Accelerator, NonAsciiUnicodeChar)
+{
+  const Accelerator accel(kKeyNoneModifier, kKeyNil, 0x0105); // ą
+  EXPECT_EQ(accel, Accelerator(kKeyNoneModifier, kKeyNil, 0x0105));
+  EXPECT_FALSE(accel == Accelerator(kKeyNoneModifier, kKeyNil, 0x0107)); // ć
+  EXPECT_FALSE(accel.toString().empty());
+
+  // Shift is ignored for non-letters, and the scancode doesn't matter
+  EXPECT_TRUE(accel.isPressed(kKeyShiftModifier, kKeyA, 0x0105));
+}

@@ -108,7 +108,7 @@ std::shared_ptr<Palette> load_gpl_file(const char* filename)
     }
 
     // "Name: XYZ" property
-    if (!std::isdigit(line[0]))
+    if (!std::isdigit((unsigned char)line[0]))
     {
       if (line.compare(0, 5, "Name:") == 0 && pal->name().empty())
         pal->setName(trimmed(line.substr(5)));

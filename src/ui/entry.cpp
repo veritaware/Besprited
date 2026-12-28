@@ -840,7 +840,7 @@ void Entry::executeCmd(EntryCmd cmd, int unicodeChar, bool shift_pressed)
   invalidate();
 }
 
-#define IS_WORD_CHAR(ch) (!((!ch) || (std::isspace(ch)) || ((ch) == '/') || ((ch) == '\\')))
+#define IS_WORD_CHAR(ch) (!((!ch) || ((ch) <= 0x7F && std::isspace(ch)) || ((ch) == '/') || ((ch) == '\\')))
 
 void Entry::forwardWord()
 {

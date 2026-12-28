@@ -20,7 +20,6 @@
 #include "ui/ui.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstring>
 
 #define ISEARCH_KEYPRESS_INTERVAL_MSECS 500
@@ -253,8 +252,8 @@ bool FileList::onProcessMessage(Message* msg)
         return true;
 
       default:
-        if (unicodeChar == ' ' || (std::tolower(unicodeChar) >= 'a' && std::tolower(unicodeChar) <= 'z') ||
-            (unicodeChar >= '0' && unicodeChar <= '9'))
+        if (unicodeChar == ' ' || (unicodeChar >= 'a' && unicodeChar <= 'z') ||
+            (unicodeChar >= 'A' && unicodeChar <= 'Z') || (unicodeChar >= '0' && unicodeChar <= '9'))
         {
           if ((base::current_tick() - m_isearchClock) > ISEARCH_KEYPRESS_INTERVAL_MSECS)
             m_isearch.clear();

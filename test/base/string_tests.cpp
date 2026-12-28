@@ -97,6 +97,18 @@ TEST(String, Utf8ICmp)
   EXPECT_EQ(1, utf8_icmp("z", "b", 2));
 }
 
+TEST(String, CodepointCaseBeyondCtypeRange)
+{
+  EXPECT_EQ('a', codepoint_to_lower('A'));
+  EXPECT_EQ('A', codepoint_to_upper('a'));
+  EXPECT_EQ(0x6f22, codepoint_to_lower(0x6f22));
+  EXPECT_EQ(0x1F600, codepoint_to_upper(0x1F600));
+
+  const std::string cjk = "\xE6\xBC\xA2";
+  EXPECT_EQ(cjk, string_to_lower(cjk));
+  EXPECT_EQ(0, utf8_icmp(cjk + "A", cjk + "a"));
+}
+
 TEST(String, StringToLowerByUnicodeCharIssue1065)
 {
   // Required to make old string_to_lower() version fail.

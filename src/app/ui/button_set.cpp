@@ -168,7 +168,9 @@ bool ButtonSet::Item::onProcessMessage(ui::Message* msg)
     if (isEnabled() && hasText())
     {
       KeyMessage* keymsg = static_cast<KeyMessage*>(msg);
-      bool mnemonicPressed = (msg->altPressed() && mnemonicChar() && mnemonicChar() == tolower(keymsg->unicodeChar()));
+      const int chr = keymsg->unicodeChar();
+      bool mnemonicPressed =
+          (msg->altPressed() && mnemonicChar() && chr >= 0 && chr <= 127 && mnemonicChar() == tolower(chr));
 
       if (mnemonicPressed || (hasFocus() && keymsg->scancode() == kKeySpace))
       {
