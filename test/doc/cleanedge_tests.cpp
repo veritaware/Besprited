@@ -158,3 +158,16 @@ TEST(CleanEdge, UnrotatedDiagonalIsUnchanged)
   algorithm::cleanedge_image(dst.get(), src.get(), nullptr, 0, 0, 8, 0, 8, 8, 0, 8);
   EXPECT_EQ(0, count_diff_between_images(src.get(), dst.get()));
 }
+
+TEST(CleanEdge, SkipsTransparentColorOnRgb)
+{
+  const std::unique_ptr<Image> src(Image::create(IMAGE_RGB, 4, 4));
+  clear_image(src.get(), rgba(255, 0, 255, 255));
+  src->setMaskColor(rgba(255, 0, 255, 255));
+
+  const std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, 4, 4));
+  clear_image(dst.get(), rgba(0, 255, 0, 255));
+  algorithm::cleanedge_image(dst.get(), src.get(), nullptr, 0, 0, 4, 0, 4, 4, 0, 4);
+
+  EXPECT_EQ(rgba(0, 255, 0, 255), get_pixel(dst.get(), 1, 1));
+}

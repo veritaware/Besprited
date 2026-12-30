@@ -316,6 +316,9 @@ public:
         case IMAGE_RGB:
         {
           const color_t c = get_pixel_fast<RgbTraits>(img, x, y);
+          // Same transparent color rule as parallelogram().
+          if (rgba_geta(maskColor) != 0 && (c & rgba_rgb_mask) == (maskColor & rgba_rgb_mask))
+            break;
           setRgba(p, rgba_getr(c), rgba_getg(c), rgba_getb(c), rgba_geta(c));
           p.raw = c;
           break;
@@ -323,6 +326,8 @@ public:
         case IMAGE_GRAYSCALE:
         {
           const color_t c = get_pixel_fast<GrayscaleTraits>(img, x, y);
+          if (graya_geta(maskColor) != 0 && (c & graya_v_mask) == (maskColor & graya_v_mask))
+            break;
           const int v = graya_getv(c);
           setRgba(p, v, v, v, graya_geta(c));
           p.raw = c;
@@ -431,8 +436,8 @@ void putPixel(Image* dst, int x, int y, color_t c, color_t maskColor)
       |     |
       4-----3
  */
-void cleanedge_image(Image* dst, const Image* src, const Image* mask, int x1, int y1, int x2, int y2, int x3, int y3,
-                     int x4, int y4, const Palette* palette)
+void cleanedge_image(Image* dst, const Image* src, const Image* mask, double x1, double y1, double x2, double y2,
+                     double x3, double y3, double x4, double y4, const Palette* palette)
 {
   const int w = src->width();
   const int h = src->height();
@@ -446,10 +451,10 @@ void cleanedge_image(Image* dst, const Image* src, const Image* mask, int x1, in
   if (det == 0.0)
     return;
 
-  const int xmin = std::max(0, std::min({x1, x2, x3, x4}));
-  const int xmax = std::min(dst->width() - 1, std::max({x1, x2, x3, x4}));
-  const int ymin = std::max(0, std::min({y1, y2, y3, y4}));
-  const int ymax = std::min(dst->height() - 1, std::max({y1, y2, y3, y4}));
+  const int xmin = std::max(0, int(std::floor(std::min({x1, x2, x3, x4}))));
+  const int xmax = std::min(dst->width() - 1, int(std::ceil(std::max({x1, x2, x3, x4}))));
+  const int ymin = std::max(0, int(std::floor(std::min({y1, y2, y3, y4}))));
+  const int ymax = std::min(dst->height() - 1, int(std::ceil(std::max({y1, y2, y3, y4}))));
 
   const PxImage img(src, palette);
   const color_t maskColor = src->maskColor();
