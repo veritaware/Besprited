@@ -12,6 +12,7 @@
 #include "doc/algorithm/resize_image.h"
 
 #include "doc/algorithm/rotsprite.h"
+#include "doc/algorithm/scale2x.h"
 #include "doc/image_impl.h"
 #include "doc/palette.h"
 #include "doc/primitives_fast.h"
@@ -42,7 +43,7 @@ template <typename ImageTraits> void resize_image_nearest(const Image* src, Imag
 }
 
 void resize_image(const Image* src, Image* dst, ResizeMethod method, const Palette* pal, const RgbMap* rgbmap,
-                  color_t maskColor)
+                  color_t maskColor, int scale)
 {
   switch (method)
   {
@@ -180,7 +181,20 @@ void resize_image(const Image* src, Image* dst, ResizeMethod method, const Palet
 
   case RESIZE_METHOD_ROTSPRITE:
   {
-    rotsprite_image(dst, src, nullptr, 0, 0, dst->width(), 0, dst->width(), dst->height(), 0, dst->height());
+    // Without shrinking there is nothing to rotate or sample down, so
+    // Scale2x/3x is used directly.
+    if (dst->width() >= src->width() && dst->height() >= src->height())
+    {
+      // Scale2x would cut the corners off rectangular selection masks.
+      if (src->pixelFormat() == IMAGE_BITMAP)
+        resize_image(src, dst, RESIZE_METHOD_NEAREST_NEIGHBOR, pal, rgbmap, maskColor);
+      else
+        resize_scale2x(src, dst, maskColor, scale);
+    }
+    else
+    {
+      rotsprite_image(dst, src, nullptr, 0, 0, dst->width(), 0, dst->width(), dst->height(), 0, dst->height());
+    }
     break;
   }
   }
