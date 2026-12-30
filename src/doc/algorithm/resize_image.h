@@ -25,6 +25,7 @@ enum ResizeMethod
   RESIZE_METHOD_BILINEAR,
   RESIZE_METHOD_ROTSPRITE,
   RESIZE_METHOD_HQX,
+  RESIZE_METHOD_XBR,
 };
 
 // Resizes the source image 'src' to the destination image 'dst'.
