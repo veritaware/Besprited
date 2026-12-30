@@ -24,8 +24,10 @@ Two downloads are published for each release:
 
 | File | Use it when |
 | --- | --- |
-| `besprited-v<version>-windows-x86_64.exe` | You want a normal installed application. |
-| `besprited-v<version>-windows-x86_64.zip` | You want a portable copy with no installer. |
+| `besprited-v<version>-windows-<arch>.exe` | You want a normal installed application. |
+| `besprited-v<version>-windows-<arch>.zip` | You want a portable copy with no installer. |
+
+`<arch>` is `x86_64` for Intel/AMD machines and `arm64` for Windows on ARM.
 
 ### Installer
 

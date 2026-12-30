@@ -1,4 +1,4 @@
-name: Windows x86_64
+name: Windows
 
 on:
   push:
@@ -16,35 +16,56 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    name: ${{ matrix.job_name }}
+    runs-on: ${{ matrix.runner }}
     if: ${{ !contains(github.event.head_commit.message, 'NO_SW_CHANGE') && !contains(github.event.pull_request.body, 'NO_SW_CHANGE') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job_name: build
+            runner: windows-latest
+            arch: x86_64
+            msystem: UCRT64
+            pkg: mingw-w64-ucrt-x86_64
+            toolchain: gcc
+            msys2_release: false
+          # The ARM64 runner has no preinstalled MSYS2, so a fresh one is set up.
+          - job_name: build (Windows ARM64)
+            runner: windows-11-arm
+            arch: arm64
+            msystem: CLANGARM64
+            pkg: mingw-w64-clang-aarch64
+            # llvm-tools provides the objdump used by package_win.js
+            toolchain: clang mingw-w64-clang-aarch64-llvm-tools
+            msys2_release: true
     steps:
     - uses: msys2/setup-msys2@v2
       with:
-        msystem: UCRT64
-        release: false
-        update: false
+        msystem: ${{ matrix.msystem }}
+        release: ${{ matrix.msys2_release }}
+        update: ${{ matrix.msys2_release }}
         install: >-
           base-devel
           git
-          mingw-w64-ucrt-x86_64-nodejs
-          mingw-w64-ucrt-x86_64-openssl
-          mingw-w64-ucrt-x86_64-gcc
-          mingw-w64-ucrt-x86_64-cmake
-          mingw-w64-ucrt-x86_64-make
-          mingw-w64-ucrt-x86_64-freetype
-          mingw-w64-ucrt-x86_64-giflib
-          mingw-w64-ucrt-x86_64-libjpeg-turbo
-          mingw-w64-ucrt-x86_64-libpng
-          mingw-w64-ucrt-x86_64-libwebp
-          mingw-w64-ucrt-x86_64-pixman
-          mingw-w64-ucrt-x86_64-sdl3
-          mingw-w64-ucrt-x86_64-sdl3-image
-          mingw-w64-ucrt-x86_64-tinyxml2
-          mingw-w64-ucrt-x86_64-zlib
-          mingw-w64-ucrt-x86_64-libarchive
-          mingw-w64-ucrt-x86_64-imagemagick
-          mingw-w64-ucrt-x86_64-icoutils
+          ${{ matrix.pkg }}-nodejs
+          ${{ matrix.pkg }}-openssl
+          ${{ matrix.pkg }}-${{ matrix.toolchain }}
+          ${{ matrix.pkg }}-cmake
+          ${{ matrix.pkg }}-make
+          ${{ matrix.pkg }}-freetype
+          ${{ matrix.pkg }}-giflib
+          ${{ matrix.pkg }}-libjpeg-turbo
+          ${{ matrix.pkg }}-libpng
+          ${{ matrix.pkg }}-libwebp
+          ${{ matrix.pkg }}-pixman
+          ${{ matrix.pkg }}-sdl3
+          ${{ matrix.pkg }}-sdl3-image
+          ${{ matrix.pkg }}-tinyxml2
+          ${{ matrix.pkg }}-zlib
+          ${{ matrix.pkg }}-libarchive
+          ${{ matrix.pkg }}-imagemagick
+          ${{ matrix.pkg }}-icoutils
     - uses: actions/checkout@v7
       with:
         submodules: 'true'
@@ -96,14 +117,14 @@ jobs:
     - name: Upload portable archive
       uses: actions/upload-artifact@v7
       with:
-        name: ${{ steps.check_tag.outputs.has_tag == 'true' && format('besprited-{0}-windows-x86_64', steps.check_tag.outputs.tag) || 'besprited-windows-x86_64' }}
+        name: ${{ steps.check_tag.outputs.has_tag == 'true' && format('besprited-{0}-windows-{1}', steps.check_tag.outputs.tag, matrix.arch) || format('besprited-windows-{0}', matrix.arch) }}
         path: |
           build/bin/*
     - name: Package the portable archive
       if: steps.check_tag.outputs.has_tag == 'true'
       shell: bash
       run: |
-        ZIP="besprited-${{ steps.check_tag.outputs.tag }}-windows-x86_64.zip"
+        ZIP="besprited-${{ steps.check_tag.outputs.tag }}-windows-${{ matrix.arch }}.zip"
         (cd build/bin && 7z a -tzip -bso0 "$GITHUB_WORKSPACE/$ZIP" .)
         echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
       id: portable
@@ -114,13 +135,14 @@ jobs:
         choco install innosetup --no-progress -y
         MSYS_NO_PATHCONV=1 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
           "/DMyAppVersion=${{ steps.check_tag.outputs.version }}" \
+          "/DMyAppArch=${{ matrix.arch }}" \
           packaging/windows/WindowsInstaller.iss
     - name: Upload installer
       if: steps.check_tag.outputs.has_tag == 'true'
       uses: actions/upload-artifact@v7
       with:
-        name: besprited-${{ steps.check_tag.outputs.tag }}-windows-x86_64-installer
-        path: packaging/windows/besprited-*-windows-x86_64.exe
+        name: besprited-${{ steps.check_tag.outputs.tag }}-windows-${{ matrix.arch }}-installer
+        path: packaging/windows/besprited-*-windows-${{ matrix.arch }}.exe
         if-no-files-found: error
     - name: Build the MSIX package
       if: steps.check_tag.outputs.has_tag == 'true'
@@ -128,13 +150,14 @@ jobs:
       run: |
         bash packaging/windows/package_msix.sh \
           "${{ steps.check_tag.outputs.version }}" build/bin \
-          "packaging/windows/besprited-${{ steps.check_tag.outputs.tag }}-windows-x86_64.msix"
+          "packaging/windows/besprited-${{ steps.check_tag.outputs.tag }}-windows-${{ matrix.arch }}.msix" \
+          "${{ matrix.arch }}"
     - name: Upload MSIX package
       if: steps.check_tag.outputs.has_tag == 'true'
       uses: actions/upload-artifact@v7
       with:
-        name: besprited-${{ steps.check_tag.outputs.tag }}-windows-x86_64-msix
-        path: packaging/windows/besprited-*-windows-x86_64.msix
+        name: besprited-${{ steps.check_tag.outputs.tag }}-windows-${{ matrix.arch }}-msix
+        path: packaging/windows/besprited-*-windows-${{ matrix.arch }}.msix
         if-no-files-found: error
     - name: Attach binaries to the release
       if: steps.check_tag.outputs.has_tag == 'true'
@@ -143,6 +166,6 @@ jobs:
         draft: true
         files: |
           ${{ steps.portable.outputs.zip }}
-          packaging/windows/besprited-*-windows-x86_64.exe
-          packaging/windows/besprited-*-windows-x86_64.msix
+          packaging/windows/besprited-*-windows-${{ matrix.arch }}.exe
+          packaging/windows/besprited-*-windows-${{ matrix.arch }}.msix
         fail_on_unmatched_files: true

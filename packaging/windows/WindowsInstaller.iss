@@ -5,6 +5,10 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
+; x86_64 or arm64
+#ifndef MyAppArch
+  #define MyAppArch "x86_64"
+#endif
 #define MyAppPublisher "Veritaware"
 #define MyAppURL "https://besprited.veritaware.com"
 #define MyAppExeName "Besprited.exe"
@@ -28,7 +32,7 @@ LicenseFile=..\..\LICENSE.txt
 ; Install for the current user only so no administrator elevation is required.
 PrivilegesRequired=lowest
 OutputDir=.
-OutputBaseFilename=besprited-v{#MyAppVersion}-windows-x86_64
+OutputBaseFilename=besprited-v{#MyAppVersion}-windows-{#MyAppArch}
 SetupIconFile=..\..\data\icons\besprited.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
@@ -36,8 +40,13 @@ SolidCompression=yes
 WizardStyle=modern
 WizardImageFile=..\iss\wizardimg.bmp
 WizardSmallImageFile=..\iss\wizardsmall.bmp
+#if MyAppArch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
+#endif
 
 [Languages]
 Name: "english";    MessagesFile: "compiler:Default.isl"
