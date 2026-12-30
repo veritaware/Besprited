@@ -31,8 +31,12 @@ enum ResizeMethod
 // Warning: If you are using the RESIZE_METHOD_BILINEAR, it is
 // recommended to use 'fixup_image_transparent_colors' function
 // over the source image 'src' BEFORE using this routine.
+//
+// 'scale' is used when RESIZE_METHOD_ROTSPRITE only enlarges: the whole factor to enlarge by
+// (0 derives it from the image sizes). Pass the same one for every cel, as
+// rounded cel sizes may otherwise pick different passes.
 void resize_image(const Image* src, Image* dst, ResizeMethod method, const Palette* palette, const RgbMap* rgbmap,
-                  color_t maskColor);
+                  color_t maskColor, int scale = 0);
 
 // It does not modify the image to the human eye, but internally
 // tries to fixup all colors that are completelly transparent

@@ -704,8 +704,10 @@ retry:; // In case that we don't have enough memory for the algorithm
   case tools::RotationAlgorithm::ROTSPRITE:
     try
     {
+      // Same edge rule as Sprite Size: only the background repeats its edges.
+      const doc::color_t outside = (m_layer->isBackground() ? -1 : m_sprite->transparentColor());
       doc::algorithm::rotsprite_image(dst, src, (mask ? mask->bitmap() : nullptr), lt.x, lt.y, rt.x, rt.y, rb.x, rb.y,
-                                      lb.x, lb.y);
+                                      lb.x, lb.y, outside);
     }
     catch (const std::bad_alloc&)
     {

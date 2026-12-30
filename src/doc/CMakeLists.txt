@@ -10,10 +10,12 @@ add_library(doc-lib
   algorithm/cleanedge.cpp
   algorithm/flip_image.cpp
   algorithm/floodfill.cpp
+  algorithm/integer_scaler.cpp
   algorithm/polygon.cpp
   algorithm/resize_image.cpp
   algorithm/rotate.cpp
   algorithm/rotsprite.cpp
+  algorithm/scale2x.cpp
   algorithm/shift_image.cpp
   algorithm/shrink_bounds.cpp
   anidir.cpp

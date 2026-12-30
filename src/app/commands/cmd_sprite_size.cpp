@@ -93,6 +93,10 @@ protected:
       ++cels_count;
     }
 
+    // Whole factor for the pixel-art scalers, the same for every cel.
+    const int scale = std::max((m_new_width + m_sprite->width() - 1) / m_sprite->width(),
+                               (m_new_height + m_sprite->height() - 1) / m_sprite->height());
+
     // For each cel...
     int progress = 0;
     for (auto cel : m_sprite->uniqueCels())
@@ -113,7 +117,7 @@ protected:
         doc::algorithm::fixup_image_transparent_colors(image);
         doc::algorithm::resize_image(image, new_image.get(), m_resize_method, m_sprite->palette(cel->frame()),
                                      m_sprite->rgbMap(cel->frame()),
-                                     (cel->layer()->isBackground() ? -1 : m_sprite->transparentColor()));
+                                     (cel->layer()->isBackground() ? -1 : m_sprite->transparentColor()), scale);
 
         api.replaceImage(m_sprite, cel->imageRef(), new_image);
       }
