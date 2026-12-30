@@ -4,16 +4,24 @@
 # Builds an (unsigned) MSIX package from an already built and packaged
 # build/bin directory (see package_win.js).
 #
-# Usage: package_msix.sh <release-version|tag> [bin-dir] [output.msix]
+# Usage: package_msix.sh <release-version|tag> [bin-dir] [output.msix] [arch]
 #   <release-version>  e.g. 1.26.6, v1.27.03 or 1.27.0-beta; mapped to the
 #                      MSIX four-part version A.B.C.0 (last part must be 0
 #                      for Store submissions).
+#   [arch]             x86_64 (default) or arm64.
 set -euo pipefail
 
-VERSION_IN="${1:?usage: $0 <release-version|tag> [bin-dir] [output.msix]}"
+VERSION_IN="${1:?usage: $0 <release-version|tag> [bin-dir] [output.msix] [arch]}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BIN_DIR="${2:-$HERE/../../build/bin}"
-OUT="${3:-$HERE/besprited-v${VERSION_IN#v}-windows-x86_64.msix}"
+ARCH="${4:-x86_64}"
+OUT="${3:-$HERE/besprited-v${VERSION_IN#v}-windows-$ARCH.msix}"
+
+case "$ARCH" in
+  x86_64) MSIX_ARCH=x64 ;;
+  arm64)  MSIX_ARCH=arm64 ;;
+  *) echo "ERROR: unsupported architecture '$ARCH'" >&2; exit 1 ;;
+esac
 
 # Map the release tag to a four-part MSIX version.
 # Strips a leading 'v' and any '-suffix', drops leading zeros of each part
@@ -55,11 +63,14 @@ cp "$BIN_DIR/Besprited.exe" "$STAGE/"
 cp "$BIN_DIR"/*.dll "$STAGE/"
 cp -r "$BIN_DIR/data" "$STAGE/data"
 
-# Manifest with the release version substituted in <Identity>.
-sed -E 's/^([[:space:]]*)Version="[0-9.]+"/\1Version="'"$MSIX_VERSION"'"/' \
+# Manifest with the version and architecture substituted in <Identity>.
+sed -E -e 's/^([[:space:]]*)Version="[0-9.]+"/\1Version="'"$MSIX_VERSION"'"/' \
+  -e 's/ProcessorArchitecture="[^"]*"/ProcessorArchitecture="'"$MSIX_ARCH"'"/' \
   "$HERE/AppxManifest.xml" > "$STAGE/AppxManifest.xml"
 grep -q "Version=\"$MSIX_VERSION\"" "$STAGE/AppxManifest.xml" \
   || { echo "ERROR: failed to set version in manifest" >&2; exit 1; }
+grep -q "ProcessorArchitecture=\"$MSIX_ARCH\"" "$STAGE/AppxManifest.xml" \
+  || { echo "ERROR: failed to set architecture in manifest" >&2; exit 1; }
 
 # Copy only the assets referenced by the manifest.
 mkdir "$STAGE/Assets"

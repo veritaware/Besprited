@@ -65,6 +65,9 @@ To install the required dependencies with msys2, run the following in the MSYS2 
 
     pacman -S base-devel mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-make mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-nodejs mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-giflib mingw-w64-ucrt-x86_64-libjpeg-turbo mingw-w64-ucrt-x86_64-libpng mingw-w64-ucrt-x86_64-libwebp mingw-w64-ucrt-x86_64-pixman mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-sdl3-image mingw-w64-ucrt-x86_64-tinyxml2 mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-libarchive
 
+On Windows on ARM, use the MSYS2 CLANGARM64 shell instead, replace the `mingw-w64-ucrt-x86_64-` prefix with
+`mingw-w64-clang-aarch64-`, and install `clang` and `llvm-tools` in place of `gcc`.
+
 ### MacOS dependencies
 
 On MacOS you will need Mac OS X 11.0 SDK and the corresponding Xcode.
@@ -98,7 +101,7 @@ To compile Besprited, run the following commands:
 
 ### Windows details
 
-Run the following in the MSYS2 UCRT64 shell:
+Run the following in the MSYS2 UCRT64 shell (CLANGARM64 on ARM):
 
     cmake -G Ninja ..
 
@@ -192,6 +195,8 @@ the portable archive is just those files zipped up. The installer is built
 from `packaging/windows/WindowsInstaller.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php):
 
     ISCC.exe /DMyAppVersion=<version> packaging/windows/WindowsInstaller.iss
+
+For an ARM64 build, also pass `/DMyAppArch=arm64`.
 
 ## Static Code Analysis
 
