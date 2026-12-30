@@ -144,7 +144,8 @@ protected:
       algorithm::resize_image(old_bitmap.get(), new_mask->bitmap(), m_resize_method,
                               m_sprite->palette(0), // Ignored
                               m_sprite->rgbMap(0),  // Ignored
-                              -1);                  // Ignored
+                              -1,                   // Ignored
+                              scale);               // As the cels
 
       // Reshrink
       new_mask->intersect(new_mask->bounds());
@@ -184,11 +185,12 @@ public:
     heightPx()->setTextf("%d", new_height);
 
     static_assert(doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR == 0 && doc::algorithm::RESIZE_METHOD_BILINEAR == 1 &&
-                      doc::algorithm::RESIZE_METHOD_ROTSPRITE == 2,
+                      doc::algorithm::RESIZE_METHOD_ROTSPRITE == 2 && doc::algorithm::RESIZE_METHOD_HQX == 3,
                   "ResizeMethod enum has changed");
     method()->addItem("Nearest-neighbor");
     method()->addItem("Bilinear");
     method()->addItem("RotSprite");
+    method()->addItem("HQx");
     method()->setSelectedItemIndex(
         get_config_int("SpriteSize", "Method", doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR));
   }
@@ -304,6 +306,8 @@ void SpriteSizeCommand::onLoadParams(const Params& params)
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_BILINEAR;
     else if (resize_method == "rotsprite")
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_ROTSPRITE;
+    else if (resize_method == "hqx")
+      m_resizeMethod = doc::algorithm::RESIZE_METHOD_HQX;
     else
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR;
   }
@@ -317,7 +321,8 @@ std::vector<CommandParamInfo> SpriteSizeCommand::onDescribeParams() const
       {param::kUseUi, "Show the sprite size dialog (true or false).", false, "true"},
       {param::kWidth, "New width in pixels. Empty keeps the current width.", false, ""},
       {param::kHeight, "New height in pixels. Empty keeps the current height.", false, ""},
-      {param::kResizeMethod, "Resize algorithm: nearest-neighbor, bilinear or rotsprite.", false, "nearest-neighbor"},
+      {param::kResizeMethod, "Resize algorithm: nearest-neighbor, bilinear, rotsprite or hqx.", false,
+       "nearest-neighbor"},
   };
 }
 

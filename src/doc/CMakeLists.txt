@@ -10,6 +10,7 @@ add_library(doc-lib
   algorithm/cleanedge.cpp
   algorithm/flip_image.cpp
   algorithm/floodfill.cpp
+  algorithm/hqx_image.cpp
   algorithm/integer_scaler.cpp
   algorithm/polygon.cpp
   algorithm/resize_image.cpp
@@ -76,4 +77,5 @@ target_link_libraries(doc-lib
   she
   gfx-lib
   fixmath-lib
-  base-lib)
+  base-lib
+  hqx)

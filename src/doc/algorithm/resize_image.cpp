@@ -11,6 +11,7 @@
 
 #include "doc/algorithm/resize_image.h"
 
+#include "doc/algorithm/hqx_image.h"
 #include "doc/algorithm/rotsprite.h"
 #include "doc/algorithm/scale2x.h"
 #include "doc/image_impl.h"
@@ -197,6 +198,10 @@ void resize_image(const Image* src, Image* dst, ResizeMethod method, const Palet
     }
     break;
   }
+
+  case RESIZE_METHOD_HQX:
+    resize_hqx(src, dst, pal, rgbmap, maskColor, scale);
+    break;
   }
 }
 

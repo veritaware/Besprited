@@ -11,6 +11,7 @@ endif(MSVC)
 add_subdirectory(simpleini)
 add_subdirectory(modp_b64)
 add_subdirectory(evalmath)
+add_subdirectory(hqx)
 
 # We only consume QuickJS as a static library (linked into besprited); its CLI
 # tools and headers must not land in our install tree / .tar.gz package.
