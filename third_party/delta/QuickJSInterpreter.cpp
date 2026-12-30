@@ -5,7 +5,6 @@
 // Read docs/licenses/delta-LICENSE.txt for more information.
 
 #include "Interpreter.hpp"
-#include "Shared.hpp"
 #include "di.hpp"
 #include <cstdio>
 #include <iostream>
@@ -33,16 +32,6 @@ static JSValue JS_NewStringLenBin(JSContext* ctx, const char* buf, size_t buf_le
     for (size_t i = 0; i < buf_len; ++i)
         units[i] = static_cast<unsigned char>(buf[i]);
     return JS_NewStringUTF16(ctx, units.data(), units.size());
-}
-
-static Shared<std::vector<std::pair<JSContext*, JSValue>>> deleteQueue;
-static void clearQueue() {
-    deleteQueue << [](auto& queue) {
-        for (auto& [ctx, value] : queue) {
-            JS_FreeValue(ctx, value);
-        }
-        queue.clear();
-    };
 }
 
 struct JSHandle {
@@ -306,7 +295,6 @@ public:
     }
 
     ~QuickJSInterpreter() {
-        clearQueue();
         // Drop the buffered rejections (their dup refs would otherwise
         // keep objects alive and trip JS_FreeRuntime's gc assertion).
         drainUnhandledRejections();
@@ -470,7 +458,6 @@ public:
             JSON::Value ret{JSON::Special::Undefined};
             std::unordered_map<void*, JSON::Value*> map;
             JSValueToValue(jsret, ret, map);
-            clearQueue();
             return ret;
           };
 
@@ -562,7 +549,6 @@ public:
         }
         try {
             JSON::Value result = func(args);
-            clearQueue();
             return valueToJSValue(ctx, result);
         } catch (const std::exception& e) {
             return JS_ThrowInternalError(ctx, "API function exception: %s", e.what());
@@ -745,7 +731,6 @@ public:
                     }
                     try {
                         auto result = method(selfPtr, args);
-                        clearQueue();
                         return valueToJSValue(ctx, result);
                     } catch (const std::exception& e) {
                         return JS_ThrowInternalError(ctx, "Method exception: %s", e.what());
@@ -911,7 +896,6 @@ public:
         JSON::Value ret;
         std::unordered_map<void*, JSON::Value*> map;
         JSValueToValue(result.value, ret, map);
-        clearQueue();
         return ret;
     }
 
@@ -928,7 +912,6 @@ public:
         js_std_dump_error(ctx.get());
       }
         drainUnhandledRejections();
-        clearQueue();
     }
 };
 
