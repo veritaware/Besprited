@@ -24,6 +24,7 @@ enum ResizeMethod
   RESIZE_METHOD_NEAREST_NEIGHBOR,
   RESIZE_METHOD_BILINEAR,
   RESIZE_METHOD_ROTSPRITE,
+  RESIZE_METHOD_HQX,
 };
 
 // Resizes the source image 'src' to the destination image 'dst'.
@@ -32,7 +33,8 @@ enum ResizeMethod
 // recommended to use 'fixup_image_transparent_colors' function
 // over the source image 'src' BEFORE using this routine.
 //
-// 'scale' is used when RESIZE_METHOD_ROTSPRITE only enlarges: the whole factor to enlarge by
+// 'scale' is used by RESIZE_METHOD_HQX, and by RESIZE_METHOD_ROTSPRITE when it
+// only enlarges: the whole factor to enlarge by
 // (0 derives it from the image sizes). Pass the same one for every cel, as
 // rounded cel sizes may otherwise pick different passes.
 void resize_image(const Image* src, Image* dst, ResizeMethod method, const Palette* palette, const RgbMap* rgbmap,

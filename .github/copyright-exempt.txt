@@ -3,6 +3,11 @@
 
 data/skins/default/skin.xml
 third_party/delta/Interpreter.hpp
+third_party/hqx/common.h
+third_party/hqx/hqx.h
+third_party/hqx/hq2x.c
+third_party/hqx/hq3x.c
+third_party/hqx/hq4x.c
 third_party/httplib/CMakeLists.txt
 third_party/httplib/httplib.cpp
 third_party/httplib/httplib.h

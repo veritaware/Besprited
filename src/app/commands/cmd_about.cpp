@@ -57,6 +57,8 @@ void AboutCommand::onExecute(Context* context)
 
   Label* license_desc = new Label("This software is released under the GPL-2.0 license.");
   license_desc->setI18N();
+  Label* hqx_desc = new Label("HQx scaling filters: LGPL-2.1, see data/licenses.");
+  hqx_desc->setI18N();
   Label* license_link = new LinkLabel(
       "https://raw.githubusercontent.com/veritaware/Besprited/refs/heads/trunk/LICENSE.txt", "Full license text");
   license_link->setI18N();
@@ -75,6 +77,7 @@ void AboutCommand::onExecute(Context* context)
   grid->addChildInCell(subtitle, 2, 1, 0);
   grid->addChildInCell(license_separator, 2, 1, 0);
   grid->addChildInCell(license_desc, 2, 1, 0);
+  grid->addChildInCell(hqx_desc, 2, 1, 0);
   grid->addChildInCell(license_link, 1, 1, 0);
   grid->addChildInCell(contributors, 1, 1, 0);
   grid->addChildInCell(new Separator("", HORIZONTAL | TOP), 2, 1, 0);

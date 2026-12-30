@@ -20,3 +20,6 @@ src/she/osx/generate_drop_files.h
 src/she/osx/view.h
 src/she/osx/window.h
 src/she/osx/window_delegate.h
+
+# Vendored LGPL code, kept close to upstream.
+third_party/hqx/*
