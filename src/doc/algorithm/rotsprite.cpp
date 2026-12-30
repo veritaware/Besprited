@@ -14,6 +14,7 @@
 #include "doc/image_impl.h"
 #include "doc/primitives.h"
 
+#include <cmath>
 #include <memory>
 
 namespace doc::algorithm
@@ -174,8 +175,84 @@ static void image_scale2x(Image* dst, const Image* src, int src_w, int src_h)
   }
 }
 
-void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, int x1, int y1, int x2, int y2, int x3, int y3,
-                     int x4, int y4)
+// Copies 'src' into 'dst' enlarged by 'scale', with (srcX, srcY) of 'src' at
+// the top-left corner. Pixels outside 'src' are left untouched.
+template <typename ImageTraits> static void upscale_tpl(Image* dst, const Image* src, int srcX, int srcY, int scale)
+{
+  for (int y = 0; y < dst->height(); ++y)
+  {
+    const int v = srcY + y / scale;
+    if (v < 0 || v >= src->height())
+      continue;
+
+    for (int x = 0; x < dst->width(); ++x)
+    {
+      const int u = srcX + x / scale;
+      if (u >= 0 && u < src->width())
+        put_pixel_fast<ImageTraits>(dst, x, y, get_pixel_fast<ImageTraits>(src, u, v));
+    }
+  }
+}
+
+// The inverse of upscale_tpl(), taking the center of each scale x scale block.
+template <typename ImageTraits> static void downscale_tpl(Image* dst, const Image* src, int dstX, int dstY, int scale)
+{
+  for (int y = 0; y < src->height() / scale; ++y)
+  {
+    const int v = dstY + y;
+    if (v < 0 || v >= dst->height())
+      continue;
+
+    for (int x = 0; x < src->width() / scale; ++x)
+    {
+      const int u = dstX + x;
+      if (u >= 0 && u < dst->width())
+        put_pixel_fast<ImageTraits>(dst, u, v,
+                                    get_pixel_fast<ImageTraits>(src, x * scale + scale / 2, y * scale + scale / 2));
+    }
+  }
+}
+
+static void upscale(Image* dst, const Image* src, int srcX, int srcY, int scale)
+{
+  switch (dst->pixelFormat())
+  {
+  case IMAGE_RGB:
+    upscale_tpl<RgbTraits>(dst, src, srcX, srcY, scale);
+    break;
+  case IMAGE_GRAYSCALE:
+    upscale_tpl<GrayscaleTraits>(dst, src, srcX, srcY, scale);
+    break;
+  case IMAGE_INDEXED:
+    upscale_tpl<IndexedTraits>(dst, src, srcX, srcY, scale);
+    break;
+  case IMAGE_BITMAP:
+    upscale_tpl<BitmapTraits>(dst, src, srcX, srcY, scale);
+    break;
+  }
+}
+
+static void downscale(Image* dst, const Image* src, int dstX, int dstY, int scale)
+{
+  switch (dst->pixelFormat())
+  {
+  case IMAGE_RGB:
+    downscale_tpl<RgbTraits>(dst, src, dstX, dstY, scale);
+    break;
+  case IMAGE_GRAYSCALE:
+    downscale_tpl<GrayscaleTraits>(dst, src, dstX, dstY, scale);
+    break;
+  case IMAGE_INDEXED:
+    downscale_tpl<IndexedTraits>(dst, src, dstX, dstY, scale);
+    break;
+  case IMAGE_BITMAP:
+    downscale_tpl<BitmapTraits>(dst, src, dstX, dstY, scale);
+    break;
+  }
+}
+
+void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, double x1, double y1, double x2, double y2,
+                     double x3, double y3, double x4, double y4)
 {
   static ImageBufferPtr buf[3]; // TODO non-thread safe
 
@@ -183,10 +260,10 @@ void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, int x1, in
     if (!buf[i])
       buf[i].reset(new ImageBuffer(1));
 
-  const int xmin = MIN(x1, MIN(x2, MIN(x3, x4)));
-  const int xmax = MAX(x1, MAX(x2, MAX(x3, x4)));
-  const int ymin = MIN(y1, MIN(y2, MIN(y3, y4)));
-  const int ymax = MAX(y1, MAX(y2, MAX(y3, y4)));
+  const int xmin = int(std::floor(MIN(x1, MIN(x2, MIN(x3, x4)))));
+  const int xmax = int(std::ceil(MAX(x1, MAX(x2, MAX(x3, x4)))));
+  const int ymin = int(std::floor(MIN(y1, MIN(y2, MIN(y3, y4)))));
+  const int ymax = int(std::ceil(MAX(y1, MAX(y2, MAX(y3, y4)))));
   const int rot_width = xmax - xmin;
   const int rot_height = ymax - ymin;
 
@@ -222,17 +299,17 @@ void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, int x1, in
     // Same ImageBuffer than tmp_copy
     msk_copy.reset(Image::create(IMAGE_BITMAP, mask->width() * scale, mask->height() * scale, buf[1]));
     clear_image(msk_copy.get(), 0);
-    scale_image(msk_copy.get(), mask, 0, 0, msk_copy->width(), msk_copy->height(), 0, 0, mask->width(), mask->height());
+    upscale(msk_copy.get(), mask, 0, 0, scale);
   }
 
   clear_image(bmp_copy.get(), maskColor);
-  scale_image(bmp_copy.get(), bmp, 0, 0, bmp_copy->width(), bmp_copy->height(), xmin, ymin, rot_width, rot_height);
+  upscale(bmp_copy.get(), bmp, xmin, ymin, scale);
 
   parallelogram(bmp_copy.get(), spr_copy.get(), msk_copy.get(), (x1 - xmin) * scale, (y1 - ymin) * scale,
                 (x2 - xmin) * scale, (y2 - ymin) * scale, (x3 - xmin) * scale, (y3 - ymin) * scale, (x4 - xmin) * scale,
                 (y4 - ymin) * scale);
 
-  scale_image(bmp, bmp_copy.get(), xmin, ymin, rot_width, rot_height, 0, 0, bmp_copy->width(), bmp_copy->height());
+  downscale(bmp, bmp_copy.get(), xmin, ymin, scale);
 }
 
 } // namespace doc::algorithm

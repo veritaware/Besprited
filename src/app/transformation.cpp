@@ -11,9 +11,9 @@
 #include "app/transformation.h"
 
 #include "base/pi.h"
-#include "fixmath/fixmath.h"
 #include "gfx/size.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace app
@@ -69,31 +69,42 @@ void Transformation::displacePivotTo(const PointF& newPivot)
 
 PointF Transformation::rotatePoint(const PointF& point, const PointF& pivot, double angle)
 {
-  using namespace fixmath;
-
-  fixed fixangle = ftofix(-angle);
-  fixangle = fixmul(fixangle, radtofix_r);
-
-  fixed cos = fixcos(fixangle);
-  fixed sin = fixsin(fixangle);
-  fixed dx = fixsub(ftofix(point.x), ftofix(pivot.x));
-  fixed dy = fixsub(ftofix(point.y), ftofix(pivot.y));
-  return PointF(fixtof(fixadd(ftofix(pivot.x), fixsub(fixmul(dx, cos), fixmul(dy, sin)))),
-                fixtof(fixadd(ftofix(pivot.y), fixadd(fixmul(dy, cos), fixmul(dx, sin)))));
+  // Not fixmath: its cos/sin tables round the angle to steps of 360/512 deg.
+  const double cos = std::cos(-angle);
+  const double sin = std::sin(-angle);
+  const double dx = point.x - pivot.x;
+  const double dy = point.y - pivot.y;
+  // Callers truncate with int(), so 30.999999999999996 must become 31.
+  const auto snap = [](double v) { return std::fabs(v - std::round(v)) < 1e-6 ? std::round(v) : v; };
+  return PointF(snap(pivot.x + dx * cos - dy * sin), snap(pivot.y + dy * cos + dx * sin));
 }
 
-RectF Transformation::transformedBounds() const
+Rect Transformation::Corners::pixelBounds() const
 {
-  // Get transformed corners
-  Corners corners;
-  transformBox(corners);
+  const auto [left, right] = std::minmax({leftTop().x, rightTop().x, rightBottom().x, leftBottom().x});
+  const auto [top, bottom] = std::minmax({leftTop().y, rightTop().y, rightBottom().y, leftBottom().y});
+  const int x = int(std::floor(left));
+  const int y = int(std::floor(top));
+  // Never empty, as images of zero size cannot be drawn into.
+  return Rect(x, y, std::max(1, int(std::ceil(right)) - x), std::max(1, int(std::ceil(bottom)) - y));
+}
 
-  // Create a union of all corners
-  RectF bounds;
-  for (int i = 0; i < Corners::NUM_OF_CORNERS; ++i)
-    bounds = bounds.createUnion(RectF(corners[i].x, corners[i].y, 1, 1));
+void Transformation::transformPixelBox(const Size& srcSize, Corners& corners) const
+{
+  if (!isUnscaledQuarterTurn(srcSize))
+  {
+    transformBox(corners);
+    return;
+  }
 
-  return bounds;
+  // Exact turns must copy pixels 1:1, so use the exact angle and drop the
+  // half-pixel offset left by pivots of odd+even sized images.
+  Transformation exact(*this);
+  exact.m_angle = std::round(m_angle * 2.0 / PI) * PI / 2.0;
+  exact.transformBox(corners);
+
+  for (std::size_t i = 0; i < corners.size(); ++i)
+    corners[i] = PointF(std::floor(corners[i].x), std::floor(corners[i].y));
 }
 
 bool Transformation::isUnscaledQuarterTurn(const Size& srcSize) const

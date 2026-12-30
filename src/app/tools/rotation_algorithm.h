@@ -17,6 +17,7 @@ enum class RotationAlgorithm : std::uint8_t
   DEFAULT = 0,
   FAST = 0,
   ROTSPRITE = 1,
+  CLEANEDGE = 2,
 };
 
 } // namespace app::tools

@@ -29,6 +29,7 @@
 #include "base/bind.h"
 #include "base/pi.h"
 #include "base/vector2d.h"
+#include "doc/algorithm/cleanedge.h"
 #include "doc/algorithm/flip_image.h"
 #include "doc/algorithm/rotate.h"
 #include "doc/algorithm/rotsprite.h"
@@ -421,12 +422,7 @@ void PixelsMovement::moveImage(const gfx::Point& pos, MoveModifier moveModifier)
 
   // Create a union of all corners, and that will be the bounds to
   // redraw of the sprite.
-  gfx::Rect fullBounds;
-  for (int i = 0; i < Transformation::Corners::NUM_OF_CORNERS; ++i)
-  {
-    fullBounds = fullBounds.createUnion(gfx::Rect((int)oldCorners[i].x, (int)oldCorners[i].y, 1, 1));
-    fullBounds = fullBounds.createUnion(gfx::Rect((int)newCorners[i].x, (int)newCorners[i].y, 1, 1));
-  }
+  const gfx::Rect fullBounds = oldCorners.pixelBounds() | newCorners.pixelBounds();
 
   // If "fullBounds" is empty is because the cel was not moved
   if (!fullBounds.isEmpty())
@@ -438,7 +434,9 @@ void PixelsMovement::moveImage(const gfx::Point& pos, MoveModifier moveModifier)
 
 void PixelsMovement::getDraggedImageCopy(std::unique_ptr<Image>& outputImage, std::unique_ptr<Mask>& outputMask)
 {
-  gfx::Rect bounds = m_currentData.transformedBounds();
+  Transformation::Corners corners;
+  m_currentData.transformPixelBox(m_originalImage->size(), corners);
+  gfx::Rect bounds = corners.pixelBounds();
   std::unique_ptr<Image> image(Image::create(m_sprite->pixelFormat(), bounds.w, bounds.h));
 
   drawImage(image.get(), bounds.origin(), false);
@@ -604,7 +602,9 @@ void PixelsMovement::redrawExtraImage()
   if (cel)
     opacity = MUL_UN8(opacity, cel->opacity(), t);
 
-  gfx::Rect bounds = m_currentData.transformedBounds();
+  Transformation::Corners corners;
+  m_currentData.transformPixelBox(m_originalImage->size(), corners);
+  gfx::Rect bounds = corners.pixelBounds();
 
   m_extraCel.reset(new ExtraCel);
   m_extraCel->create(m_document->sprite(), bounds, m_site.frame(), opacity);
@@ -627,8 +627,8 @@ void PixelsMovement::drawImage(doc::Image* dst, const gfx::Point& pt, bool rende
   ASSERT(dst);
 
   Transformation::Corners corners;
-  m_currentData.transformBox(corners);
-  gfx::Rect bounds = corners.bounds();
+  m_currentData.transformPixelBox(m_originalImage->size(), corners);
+  gfx::Rect bounds = corners.pixelBounds();
 
   dst->setMaskColor(m_sprite->transparentColor());
   dst->clear(dst->maskColor());
@@ -658,8 +658,8 @@ void PixelsMovement::drawImage(doc::Image* dst, const gfx::Point& pt, bool rende
 void PixelsMovement::drawMask(doc::Mask* mask, bool shrink)
 {
   Transformation::Corners corners;
-  m_currentData.transformBox(corners);
-  gfx::Rect bounds = corners.bounds();
+  m_currentData.transformPixelBox(m_originalImage->size(), corners);
+  gfx::Rect bounds = corners.pixelBounds();
 
   mask->replace(bounds);
   if (shrink)
@@ -682,32 +682,49 @@ void PixelsMovement::drawParallelogram(doc::Image* dst, const doc::Image* src, c
     rotAlgo = tools::RotationAlgorithm::FAST;
   }
 
-retry:; // In case that we don't have enough memory for RotSprite
+  // Corners relative to 'dst'. They must stay fractional: rounding each one
+  // distorts the box and moves it off the pivot.
+  const gfx::PointF origin(leftTop.x, leftTop.y);
+  const gfx::PointF lt = corners.leftTop() - origin;
+  const gfx::PointF rt = corners.rightTop() - origin;
+  const gfx::PointF rb = corners.rightBottom() - origin;
+  const gfx::PointF lb = corners.leftBottom() - origin;
+
+retry:; // In case that we don't have enough memory for the algorithm
         // we can try with the fast algorithm anyway.
 
   switch (rotAlgo)
   {
 
   case tools::RotationAlgorithm::FAST:
-    doc::algorithm::parallelogram(dst, src, (mask ? mask->bitmap() : nullptr), int(corners.leftTop().x - leftTop.x),
-                                  int(corners.leftTop().y - leftTop.y), int(corners.rightTop().x - leftTop.x),
-                                  int(corners.rightTop().y - leftTop.y), int(corners.rightBottom().x - leftTop.x),
-                                  int(corners.rightBottom().y - leftTop.y), int(corners.leftBottom().x - leftTop.x),
-                                  int(corners.leftBottom().y - leftTop.y));
+    doc::algorithm::parallelogram(dst, src, (mask ? mask->bitmap() : nullptr), lt.x, lt.y, rt.x, rt.y, rb.x, rb.y, lb.x,
+                                  lb.y);
     break;
 
   case tools::RotationAlgorithm::ROTSPRITE:
     try
     {
-      doc::algorithm::rotsprite_image(dst, src, (mask ? mask->bitmap() : nullptr), int(corners.leftTop().x - leftTop.x),
-                                      int(corners.leftTop().y - leftTop.y), int(corners.rightTop().x - leftTop.x),
-                                      int(corners.rightTop().y - leftTop.y), int(corners.rightBottom().x - leftTop.x),
-                                      int(corners.rightBottom().y - leftTop.y), int(corners.leftBottom().x - leftTop.x),
-                                      int(corners.leftBottom().y - leftTop.y));
+      doc::algorithm::rotsprite_image(dst, src, (mask ? mask->bitmap() : nullptr), lt.x, lt.y, rt.x, rt.y, rb.x, rb.y,
+                                      lb.x, lb.y);
     }
     catch (const std::bad_alloc&)
     {
       StatusBar::instance()->showTip(1000, "Not enough memory for RotSprite");
+
+      rotAlgo = tools::RotationAlgorithm::FAST;
+      goto retry;
+    }
+    break;
+
+  case tools::RotationAlgorithm::CLEANEDGE:
+    try
+    {
+      doc::algorithm::cleanedge_image(dst, src, (mask ? mask->bitmap() : nullptr), lt.x, lt.y, rt.x, rt.y, rb.x, rb.y,
+                                      lb.x, lb.y, m_sprite->palette(m_site.frame()));
+    }
+    catch (const std::bad_alloc&)
+    {
+      StatusBar::instance()->showTip(1000, "Not enough memory for CleanEdge");
 
       rotAlgo = tools::RotationAlgorithm::FAST;
       goto retry;

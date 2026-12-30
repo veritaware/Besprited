@@ -1155,6 +1155,7 @@ public:
     m_lockChange = true;
     addItem(new Item("Fast Rotation", tools::RotationAlgorithm::FAST));
     addItem(new Item("RotSprite", tools::RotationAlgorithm::ROTSPRITE));
+    addItem(new Item("CleanEdge", tools::RotationAlgorithm::CLEANEDGE));
     m_lockChange = false;
 
     setSelectedItemIndex((int)Preferences::instance().selection.rotationAlgorithm());

@@ -19,8 +19,8 @@ void scale_image(Image* dst, const Image* src, int dst_x, int dst_y, int dst_w, 
 
 void rotate_image(Image* dst, const Image* src, int x, int y, int w, int h, int cx, int cy, double angle);
 
-void parallelogram(Image* dst, const Image* src, const Image* mask, int x1, int y1, int x2, int y2, int x3, int y3,
-                   int x4, int y4);
+void parallelogram(Image* dst, const Image* src, const Image* mask, double x1, double y1, double x2, double y2,
+                   double x3, double y3, double x4, double y4);
 
 } // namespace algorithm
 } // namespace doc

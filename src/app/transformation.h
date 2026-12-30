@@ -65,13 +65,8 @@ public:
       return *this;
     }
 
-    gfx::RectF bounds() const
-    {
-      gfx::RectF bounds;
-      for (int i = 0; i < Corners::NUM_OF_CORNERS; ++i)
-        bounds |= gfx::RectF(m_corners[i].x, m_corners[i].y, 1, 1);
-      return bounds;
-    }
+    // Smallest rectangle of whole pixels containing all corners.
+    gfx::Rect pixelBounds() const;
 
   private:
     std::vector<gfx::PointF> m_corners;
@@ -98,7 +93,8 @@ public:
   // keep the current rotated-corners in the same location.
   void displacePivotTo(const gfx::PointF& newPivot);
 
-  gfx::RectF transformedBounds() const;
+  // Corners as they must be rendered for an image of the given size.
+  void transformPixelBox(const gfx::Size& srcSize, Corners& corners) const;
 
   // True if this is an unscaled rotation by a multiple of 90 degrees of an
   // image of the given size, i.e. it can be applied pixel-perfectly.

@@ -161,19 +161,23 @@ void rotate_image(Image* dst, const Image* src, int x, int y, int w, int h, int 
       |     |
       4-----3
  */
-void parallelogram(Image* bmp, const Image* sprite, const Image* mask, int x1, int y1, int x2, int y2, int x3, int y3,
-                   int x4, int y4)
+void parallelogram(Image* bmp, const Image* sprite, const Image* mask, double x1, double y1, double x2, double y2,
+                   double x3, double y3, double x4, double y4)
 {
+  // A flat box covers no pixel, and its source deltas would divide by zero.
+  if ((x2 - x1) * (y4 - y1) == (y2 - y1) * (x4 - x1))
+    return;
+
   fixed xs[4], ys[4];
 
-  xs[0] = itofix(x1);
-  ys[0] = itofix(y1);
-  xs[1] = itofix(x2);
-  ys[1] = itofix(y2);
-  xs[2] = itofix(x3);
-  ys[2] = itofix(y3);
-  xs[3] = itofix(x4);
-  ys[3] = itofix(y4);
+  xs[0] = ftofix(x1);
+  ys[0] = ftofix(y1);
+  xs[1] = ftofix(x2);
+  ys[1] = ftofix(y2);
+  xs[2] = ftofix(x3);
+  ys[2] = ftofix(y3);
+  xs[3] = ftofix(x4);
+  ys[3] = ftofix(y4);
 
   ase_parallelogram_map_standard(bmp, sprite, mask, xs, ys);
 }
