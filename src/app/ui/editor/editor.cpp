@@ -25,6 +25,7 @@
 #include "app/modules/gui.h"
 #include "app/modules/palettes.h"
 #include "app/pref/preferences.h"
+#include "app/tools/symmetry.h"
 #include "app/tools/active_tool.h"
 #include "app/tools/ink.h"
 #include "app/tools/tool.h"
@@ -655,9 +656,11 @@ void Editor::drawSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& _rc)
   {
 
     auto symmetryMode = (int)m_docPref.symmetry.mode();
-    int x = m_docPref.symmetry.xAxis();
-    int y = m_docPref.symmetry.yAxis();
-    gfx::Point origin(spriteRect.x + m_zoom.apply(x), spriteRect.y + m_zoom.apply(y));
+    const gfx::PointF axes =
+        tools::symmetry_origin(symmetryMode, m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis());
+    const double x = axes.x;
+    const double y = axes.y;
+    gfx::Point origin(spriteRect.x + int(m_zoom.apply(x)), spriteRect.y + int(m_zoom.apply(y)));
 
     // Rotational-90 and rotational-180 both render as a horizontal + vertical
     // guide line pair, since their quadrants/point reflection pivot around

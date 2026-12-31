@@ -15,6 +15,7 @@
 #include "app/context_access.h"
 #include "app/modules/editors.h"
 #include "app/pref/preferences.h"
+#include "app/tools/symmetry.h"
 #include "app/ui/editor/editor.h"
 #include "doc/sprite.h"
 #include "ui/view.h"
@@ -71,13 +72,17 @@ void ResetSymmetryCommand::onExecute(Context* context)
   const Document* doc = reader.document();
   const Sprite* sprite = reader.sprite();
 
-  gfx::Point pos(sprite->width() / 2, sprite->height() / 2);
+  gfx::PointF pos(sprite->width() / 2.0, sprite->height() / 2.0);
 
   if (m_target == Target::ViewCenter && current_editor)
   {
-    pos = current_editor->screenToEditor(ui::View::getView(current_editor)->viewportBounds().center());
-    pos.x = MID(0, pos.x, sprite->width());
-    pos.y = MID(0, pos.y, sprite->height());
+    const gfx::Point center = ui::View::getView(current_editor)->viewportBounds().center();
+    const gfx::Point spriteOrigin = current_editor->editorToScreen(gfx::Point(0, 0));
+    const double scale = current_editor->zoom().scale();
+    pos.x = tools::snap_symmetry_axis((center.x - spriteOrigin.x) / scale, scale);
+    pos.y = tools::snap_symmetry_axis((center.y - spriteOrigin.y) / scale, scale);
+    pos.x = MID(0.0, pos.x, double(sprite->width()));
+    pos.y = MID(0.0, pos.y, double(sprite->height()));
   }
 
   auto& symmetry = Preferences::instance().document(doc).symmetry;

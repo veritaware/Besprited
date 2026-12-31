@@ -122,8 +122,8 @@ DocumentPreferences& Preferences::document(const app::Document* doc)
       *docPref = defPref;
 
       // Default values for symmetry
-      docPref->symmetry.xAxis.setDefaultValue(doc->sprite()->width() / 2);
-      docPref->symmetry.yAxis.setDefaultValue(doc->sprite()->height() / 2);
+      docPref->symmetry.xAxis.setDefaultValue(doc->sprite()->width() / 2.0);
+      docPref->symmetry.yAxis.setDefaultValue(doc->sprite()->height() / 2.0);
     }
     else
       docPref = new DocumentPreferences("");

@@ -21,6 +21,7 @@
 #include "doc/document_range.h"
 #include "app/ini_file.h"
 #include "app/pref/preferences.h"
+#include "app/tools/symmetry.h"
 #include "app/tools/ink.h"
 #include "app/tools/pick_ink.h"
 #include "app/tools/tool.h"
@@ -830,14 +831,17 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
     skin::SkinTheme* theme = static_cast<skin::SkinTheme*>(CurrentTheme::get());
     she::Surface* part = theme->parts.transformationHandle()->bitmap(0);
     gfx::Point pt1, pt2;
+    const gfx::PointF axes = tools::symmetry_origin(mode, symmetry.xAxis(), symmetry.yAxis());
+    const gfx::Point spriteOrigin = editor->editorToScreen(spriteBounds.origin());
+    // Screen position of the symmetry origin, which may be in the middle of a pixel.
+    const gfx::Point origin(spriteOrigin.x + int(editor->zoom().apply(axes.x)),
+                            spriteOrigin.y + int(editor->zoom().apply(axes.y)));
 
     if (mode & (int)app::gen::SymmetryMode::HORIZONTAL)
     {
-      int pos = symmetry.xAxis();
-      pt1 = gfx::Point(spriteBounds.x + pos, spriteBounds.y);
-      pt1 = editor->editorToScreen(pt1);
-      pt2 = gfx::Point(spriteBounds.x + pos, spriteBounds.y + spriteBounds.h);
-      pt2 = editor->editorToScreen(pt2);
+      pt1 = editor->editorToScreen(gfx::Point(spriteBounds.x, spriteBounds.y));
+      pt2 = editor->editorToScreen(gfx::Point(spriteBounds.x, spriteBounds.y + spriteBounds.h));
+      pt1.x = pt2.x = origin.x;
       pt1.y = std::max(pt1.y - part->height(), editorViewport.y);
       pt2.y = std::min(pt2.y, editorViewport.point2().y - part->height());
       pt1.x -= part->width() / 2;
@@ -849,11 +853,9 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
 
     if (mode & (int)app::gen::SymmetryMode::VERTICAL)
     {
-      int pos = symmetry.yAxis();
-      pt1 = gfx::Point(spriteBounds.x, spriteBounds.y + pos);
-      pt1 = editor->editorToScreen(pt1);
-      pt2 = gfx::Point(spriteBounds.x + spriteBounds.w, spriteBounds.y + pos);
-      pt2 = editor->editorToScreen(pt2);
+      pt1 = editor->editorToScreen(gfx::Point(spriteBounds.x, spriteBounds.y));
+      pt2 = editor->editorToScreen(gfx::Point(spriteBounds.x + spriteBounds.w, spriteBounds.y));
+      pt1.y = pt2.y = origin.y;
       pt1.x = std::max(pt1.x - part->width(), editorViewport.x);
       pt2.x = std::min(pt2.x, editorViewport.point2().x - part->width());
       pt1.y -= part->height() / 2;
@@ -863,11 +865,8 @@ bool StandbyState::Decorator::getSymmetryHandles(Editor* editor, SymmetryHandles
       handles.push_back(SymmetryHandle(gfx::Rect(pt2.x, pt2.y, part->width(), part->height()), Axis::VERTICAL));
     }
 
-    // Diagonal and rotational axes share the same draggable origin point
-    // (xAxis, yAxis), so their guide lines always cross there.
-    gfx::Point origin =
-        editor->editorToScreen(gfx::Point(spriteBounds.x + symmetry.xAxis(), spriteBounds.y + symmetry.yAxis()));
-
+    // Diagonal and rotational axes share the same draggable origin point, so
+    // their guide lines always cross there.
     if (mode & (int)app::gen::SymmetryMode::DIAGONAL_45)
     {
       if (clip_diagonal_symmetry_line(origin, -1, diagonalClipRect, pt1, pt2))

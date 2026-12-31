@@ -20,6 +20,26 @@
 namespace app::tools
 {
 
+bool symmetry_needs_matching_fractions(int mode)
+{
+  return mode & ((int)app::gen::SymmetryMode::DIAGONAL_45 | (int)app::gen::SymmetryMode::DIAGONAL_135 |
+                 (int)app::gen::SymmetryMode::ROTATIONAL_90);
+}
+
+double match_symmetry_fraction(double other, double leader)
+{
+  if ((doubled_symmetry_axis(other) - doubled_symmetry_axis(leader)) % 2)
+    other += 0.5;
+  return other;
+}
+
+gfx::PointF symmetry_origin(int mode, double x, double y)
+{
+  if (symmetry_needs_matching_fractions(mode))
+    y = match_symmetry_fraction(y, x);
+  return {x, y};
+}
+
 void HorizontalSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop)
 {
   int adjust = (loop->getBrush()->bounds().w % 2);
@@ -28,7 +48,7 @@ void HorizontalSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& stro
 
   Stroke stroke2;
   for (const auto& pt : mainStroke)
-    stroke2.addPoint({m_x - (pt.x - m_x + adjust), pt.y, pt.pressure});
+    stroke2.addPoint({m_x2 - pt.x - adjust, pt.y, pt.pressure});
   strokes.push_back(stroke2);
 }
 
@@ -40,7 +60,7 @@ void VerticalSymmetry::generateStrokes(const Stroke& mainStroke, Strokes& stroke
 
   Stroke stroke2;
   for (const auto& pt : mainStroke)
-    stroke2.addPoint({pt.x, m_y - (pt.y - m_y + adjust), pt.pressure});
+    stroke2.addPoint({pt.x, m_y2 - pt.y - adjust, pt.pressure});
   strokes.push_back(stroke2);
 }
 
@@ -53,7 +73,7 @@ void Diagonal45Symmetry::generateStrokes(const Stroke& mainStroke, Strokes& stro
 
   Stroke stroke2;
   for (const auto& pt : mainStroke)
-    stroke2.addPoint({m_x - (pt.y - m_y) - adjustX, m_y - (pt.x - m_x) - adjustY, pt.pressure});
+    stroke2.addPoint({(m_x2 + m_y2) / 2 - pt.y - adjustX, (m_x2 + m_y2) / 2 - pt.x - adjustY, pt.pressure});
   strokes.push_back(stroke2);
 }
 
@@ -63,7 +83,7 @@ void Diagonal135Symmetry::generateStrokes(const Stroke& mainStroke, Strokes& str
 
   Stroke stroke2;
   for (const auto& pt : mainStroke)
-    stroke2.addPoint({m_x + (pt.y - m_y), m_y + (pt.x - m_x), pt.pressure});
+    stroke2.addPoint({(m_x2 - m_y2) / 2 + pt.y, (m_y2 - m_x2) / 2 + pt.x, pt.pressure});
   strokes.push_back(stroke2);
 }
 
@@ -76,7 +96,7 @@ void Rotational180Symmetry::generateStrokes(const Stroke& mainStroke, Strokes& s
 
   Stroke stroke2;
   for (const auto& pt : mainStroke)
-    stroke2.addPoint({m_x - (pt.x - m_x + adjustX), m_y - (pt.y - m_y + adjustY), pt.pressure});
+    stroke2.addPoint({m_x2 - pt.x - adjustX, m_y2 - pt.y - adjustY, pt.pressure});
   strokes.push_back(stroke2);
 }
 
@@ -87,16 +107,14 @@ void Rotational90Symmetry::generateStrokes(const Stroke& mainStroke, Strokes& st
   strokes.push_back(mainStroke);
 
   // Each of the 3 companion strokes is the previous quadrant's stroke
-  // rotated 90deg clockwise about (m_x, m_y): (dx,dy) -> (-dy,dx).
+  // rotated 90deg clockwise about the origin: (dx,dy) -> (-dy,dx).
   Stroke prev = mainStroke;
   for (int quadrant = 0; quadrant < 3; ++quadrant)
   {
     Stroke stroke;
     for (const auto& pt : prev)
     {
-      int dx = pt.x - m_x;
-      int dy = pt.y - m_y;
-      stroke.addPoint({m_x - dy - adjustX, m_y + dx, pt.pressure});
+      stroke.addPoint({(m_x2 + m_y2) / 2 - pt.y - adjustX, (m_y2 - m_x2) / 2 + pt.x, pt.pressure});
     }
     strokes.push_back(stroke);
     prev = stroke;
