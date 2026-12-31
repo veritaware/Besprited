@@ -214,6 +214,29 @@ void PaletteListBox::addPalette(std::shared_ptr<doc::Palette> palette, const std
 {
   int hasLoading = !!m_loadingItem;
   insertChild(getItemsCount() - hasLoading, new PaletteListItem(palette, name));
+  updateItems();
+}
+
+void PaletteListBox::setTopPalettes(const NamedPalettes& palettes)
+{
+  for (auto item : m_topItems)
+  {
+    removeChild(item);
+    delete item;
+  }
+  m_topItems.clear();
+
+  for (const auto& [name, palette] : palettes)
+  {
+    auto item = new PaletteListItem(palette, name);
+    insertChild(int(m_topItems.size()), item);
+    m_topItems.push_back(item);
+  }
+  updateItems();
+}
+
+void PaletteListBox::updateItems()
+{
   layout();
   View* view = View::getView(this);
   if (view)
