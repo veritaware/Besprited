@@ -14,9 +14,12 @@
 
 #include "app/commands/cmd_set_palette.h"
 #include "app/commands/commands.h"
+#include "app/document.h"
 #include "app/launcher.h"
 #include "app/ui_context.h"
 #include "base/bind.h"
+#include "base/path.h"
+#include "doc/sprite.h"
 #include "ui/box.h"
 #include "ui/button.h"
 #include "ui/theme.h"
@@ -51,6 +54,8 @@ void PalettePopup::showPopup(const gfx::Rect& bounds)
 {
   m_popup->loadPal()->setEnabled(false);
   m_paletteListBox.selectChild(nullptr);
+  updateOpenFilePalettes();
+  m_popup->view()->setViewScroll(gfx::Point(0, 0));
 
   moveWindow(bounds);
 
@@ -58,6 +63,25 @@ void PalettePopup::showPopup(const gfx::Rect& bounds)
   setHotRegion(gfx::Region(gfx::Rect(bounds).enlarge(32 * guiscale())));
 
   openWindow();
+}
+
+void PalettePopup::updateOpenFilePalettes()
+{
+  PaletteListBox::NamedPalettes palettes;
+  for (doc::Document* doc : UIContext::instance()->documents())
+  {
+    const doc::Sprite* sprite = doc->sprite();
+    if (!static_cast<app::Document*>(doc)->isAssociatedToFile() || sprite->pixelFormat() != doc::IMAGE_INDEXED)
+      continue;
+
+    // A copy, so the item doesn't depend on the document's lifetime
+    auto palette = sprite->palette(0)->clone();
+    // A preset's name/author would be shown instead of the file name
+    palette->setName("");
+    palette->setAuthor("");
+    palettes.emplace_back(base::get_file_name(doc->filename()), std::move(palette));
+  }
+  m_paletteListBox.setTopPalettes(palettes);
 }
 
 void PalettePopup::onPalChange(doc::Palette* palette)

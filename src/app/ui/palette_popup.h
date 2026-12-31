@@ -38,6 +38,8 @@ protected:
   void onOpenFolder();
 
 private:
+  void updateOpenFilePalettes();
+
   gen::PalettePopup* m_popup;
   PaletteFileListBox m_paletteListBox;
 };

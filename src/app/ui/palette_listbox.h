@@ -25,6 +25,9 @@ for palettes in the Filesystem.
 #include "ui/listbox.h"
 #include "ui/timer.h"
 
+#include <utility>
+#include <vector>
+
 namespace app
 {
 class PaletteListBox : public ui::ListBox
@@ -36,12 +39,19 @@ public:
   base::Signal1<void, doc::Palette*> PalChange;
   void addPalette(std::shared_ptr<doc::Palette> palette, const std::string& name);
 
+  using NamedPalettes = std::vector<std::pair<std::string, std::shared_ptr<doc::Palette>>>;
+  // Replaces the transient items listed above the ones added with addPalette()
+  void setTopPalettes(const NamedPalettes& palettes);
+
 protected:
   void setLoading(bool isLoading);
   virtual void onChange();
 
 private:
+  void updateItems();
+
   class LoadingItem;
+  std::vector<ui::Widget*> m_topItems; // owned as children
   LoadingItem* m_loadingItem = nullptr;
 };
 
