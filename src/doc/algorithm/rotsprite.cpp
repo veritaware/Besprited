@@ -15,6 +15,7 @@
 #include "doc/algorithm/scale2x.h"
 #include "doc/image_impl.h"
 #include "doc/primitives.h"
+#include "doc/primitives_fast.h"
 
 #include <cmath>
 #include <memory>
@@ -42,8 +43,9 @@ template <typename ImageTraits> static void upscale_tpl(Image* dst, const Image*
   }
 }
 
-// The inverse of upscale_tpl(), taking the center of each scale x scale block.
-template <typename ImageTraits> static void downscale_tpl(Image* dst, const Image* src, int dstX, int dstY, int scale)
+// The inverse of upscale_tpl(), taking the 'sample' point of each scale x scale block.
+template <typename ImageTraits>
+static void downscale_tpl(Image* dst, const Image* src, int dstX, int dstY, int scale, const gfx::Point& sample)
 {
   for (int y = 0; y < src->height() / scale; ++y)
   {
@@ -56,7 +58,7 @@ template <typename ImageTraits> static void downscale_tpl(Image* dst, const Imag
       const int u = dstX + x;
       if (u >= 0 && u < dst->width())
         put_pixel_fast<ImageTraits>(dst, u, v,
-                                    get_pixel_fast<ImageTraits>(src, x * scale + scale / 2, y * scale + scale / 2));
+                                    get_pixel_fast<ImageTraits>(src, x * scale + sample.x, y * scale + sample.y));
     }
   }
 }
@@ -80,23 +82,158 @@ static void upscale(Image* dst, const Image* src, int srcX, int srcY, int scale)
   }
 }
 
-static void downscale(Image* dst, const Image* src, int dstX, int dstY, int scale)
+static void downscale(Image* dst, const Image* src, int dstX, int dstY, int scale, const gfx::Point& sample)
 {
   switch (dst->pixelFormat())
   {
   case IMAGE_RGB:
-    downscale_tpl<RgbTraits>(dst, src, dstX, dstY, scale);
+    downscale_tpl<RgbTraits>(dst, src, dstX, dstY, scale, sample);
     break;
   case IMAGE_GRAYSCALE:
-    downscale_tpl<GrayscaleTraits>(dst, src, dstX, dstY, scale);
+    downscale_tpl<GrayscaleTraits>(dst, src, dstX, dstY, scale, sample);
     break;
   case IMAGE_INDEXED:
-    downscale_tpl<IndexedTraits>(dst, src, dstX, dstY, scale);
+    downscale_tpl<IndexedTraits>(dst, src, dstX, dstY, scale, sample);
     break;
   case IMAGE_BITMAP:
-    downscale_tpl<BitmapTraits>(dst, src, dstX, dstY, scale);
+    downscale_tpl<BitmapTraits>(dst, src, dstX, dstY, scale, sample);
     break;
   }
+}
+
+// The box to rotate into, relative to the first whole pixel it touches.
+struct Box
+{
+  double x1, y1;     // Top-left corner
+  double ux, uy;     // Top edge
+  double vx, vy;     // Left edge
+  int width, height; // Whole pixels touched
+};
+
+// Whether to search for a sample point. Unrotated boxes keep the center, so that
+// resizing treats every cel of a sprite and its mask alike, and so do shrunk
+// ones, where the search would favor skipping thin details altogether.
+static bool wants_sample_search(const Box& box, const Image* src)
+{
+  const bool rotated = (std::fabs(box.uy) > 1e-3 || std::fabs(box.vx) > 1e-3);
+  return rotated && std::hypot(box.ux, box.uy) > src->width() - 1e-3 &&
+         std::hypot(box.vx, box.vy) > src->height() - 1e-3;
+}
+
+// Picks the point of each scale x scale block to keep: the one that falls least
+// often on a color boundary of 'image' (already enlarged), so that thin details
+// come out unbroken. Boundaries with transparency weigh more.
+template <typename ImageTraits>
+static gfx::Point find_sample_point_tpl(const Image* image, const Box& box, int scale, color_t outside)
+{
+  const bool opaque = (outside == color_t(-1));
+  const auto isTransparent = [outside, opaque](color_t c)
+  {
+    if constexpr (ImageTraits::pixel_format == IMAGE_RGB)
+      return rgba_geta(c) == 0;
+    else if constexpr (ImageTraits::pixel_format == IMAGE_GRAYSCALE)
+      return graya_geta(c) == 0;
+    else if constexpr (ImageTraits::pixel_format == IMAGE_INDEXED)
+      return !opaque && c == outside;
+    else
+      return c == 0;
+  };
+
+  const double det = box.ux * box.vy - box.uy * box.vx;
+  // Large boxes are only spot-checked, to keep interactive rotation fluid.
+  const int stride = 1 + int(std::sqrt(double(box.width) * box.height / 16384.0));
+
+  gfx::Point best(scale / 2, scale / 2);
+  int bestScore = -1;
+  int bestDistance = 0;
+
+  for (int sy = 0; sy < scale; ++sy)
+  {
+    for (int sx = 0; sx < scale; ++sx)
+    {
+      int score = 0;
+      for (int y = 0; y < box.height; y += stride)
+      {
+        for (int x = 0; x < box.width; x += stride)
+        {
+          const double dx = x + (sx + 0.5) / scale - box.x1;
+          const double dy = y + (sy + 0.5) / scale - box.y1;
+          const double a = (dx * box.vy - dy * box.vx) / det;
+          const double b = (box.ux * dy - box.uy * dx) / det;
+          if (a < 0.0 || a >= 1.0 || b < 0.0 || b >= 1.0)
+            continue;
+
+          const int u = int(a * image->width());
+          const int v = int(b * image->height());
+          const color_t c = get_pixel_fast<ImageTraits>(image, u, v);
+          const bool transparent = isTransparent(c);
+
+          for (const auto& [nx, ny] : {std::pair{u - 1, v}, {u + 1, v}, {u, v - 1}, {u, v + 1}})
+          {
+            const bool inside = (nx >= 0 && ny >= 0 && nx < image->width() && ny < image->height());
+            if (!inside)
+            {
+              if (!opaque && !transparent)
+                score += 3;
+              continue;
+            }
+
+            const color_t n = get_pixel_fast<ImageTraits>(image, nx, ny);
+            const bool transparentNeighbor = isTransparent(n);
+            if (c != n && !(transparent && transparentNeighbor))
+              score += (transparent || transparentNeighbor ? 3 : 2);
+          }
+        }
+      }
+
+      // Ties go to the point closest to the center.
+      const int distance = std::abs(2 * sx + 1 - scale) + std::abs(2 * sy + 1 - scale);
+      if (bestScore < 0 || score < bestScore || (score == bestScore && distance < bestDistance))
+      {
+        best = gfx::Point(sx, sy);
+        bestScore = score;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+static gfx::Point find_sample_point(const Image* image, const Box& box, int scale, color_t outside)
+{
+  switch (image->pixelFormat())
+  {
+  case IMAGE_RGB:
+    return find_sample_point_tpl<RgbTraits>(image, box, scale, outside);
+  case IMAGE_GRAYSCALE:
+    return find_sample_point_tpl<GrayscaleTraits>(image, box, scale, outside);
+  case IMAGE_INDEXED:
+    return find_sample_point_tpl<IndexedTraits>(image, box, scale, outside);
+  case IMAGE_BITMAP:
+    return find_sample_point_tpl<BitmapTraits>(image, box, scale, outside);
+  }
+  return gfx::Point(scale / 2, scale / 2);
+}
+
+// Returns 'src' enlarged 8x with three Scale2x passes, in 'buffer'.
+static std::unique_ptr<Image> scale8x(const Image* src, const ImageBufferPtr& buffer, const ImageBufferPtr& tmpBuffer)
+{
+  std::unique_ptr<Image> tmp(Image::create(src->pixelFormat(), src->width() * 8, src->height() * 8, tmpBuffer));
+  std::unique_ptr<Image> result(Image::create(src->pixelFormat(), src->width() * 8, src->height() * 8, buffer));
+
+  const color_t maskColor = src->maskColor();
+  tmp->setMaskColor(maskColor);
+  result->setMaskColor(maskColor);
+
+  result->clear(maskColor);
+  result->copy(src, gfx::Clip(src->bounds()));
+
+  for (int i = 0; i < 3; ++i)
+  {
+    scale2x_image(tmp.get(), result.get(), src->width() * (1 << i), src->height() * (1 << i));
+    result->copy(tmp.get(), gfx::Clip(tmp->bounds()));
+  }
+  return result;
 }
 
 // Gives unselected pixels near the selection the color of a selected neighbor.
@@ -198,7 +335,7 @@ static bool enlarge(Image* bmp, const Image* spr, const Image* mask, double x1, 
 }
 
 void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, double x1, double y1, double x2, double y2,
-                     double x3, double y3, double x4, double y4, color_t outside)
+                     double x3, double y3, double x4, double y4, color_t outside, const Image* guide)
 {
   if (enlarge(bmp, spr, mask, x1, y1, x2, y2, x3, y3, x4, y4, outside))
     return;
@@ -216,36 +353,33 @@ void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, double x1,
   const int rot_width = xmax - xmin;
   const int rot_height = ymax - ymin;
 
-  if (rot_width == 0 || rot_height == 0)
+  // A flat box covers no pixel.
+  if (rot_width == 0 || rot_height == 0 || (x2 - x1) * (y4 - y1) == (y2 - y1) * (x4 - x1))
     return;
 
   const int scale = 8;
+  const Box box{x1 - xmin, y1 - ymin, x2 - x1, y2 - y1, x4 - x1, y4 - y1, rot_width, rot_height};
+
+  const bool search = wants_sample_search(box, spr);
+  gfx::Point sample(scale / 2, scale / 2);
+
+  // The guide goes first, as it borrows the buffers used below.
+  if (search && guide)
+    sample = find_sample_point(scale8x(guide, buf[2], buf[1]).get(), box, scale, outside);
+
+  const std::unique_ptr<Image> spr_copy(scale8x(spr, buf[2], buf[1]));
+  if (search && !guide)
+    sample = find_sample_point(spr_copy.get(), box, scale, outside);
+
   std::unique_ptr<Image> bmp_copy(Image::create(bmp->pixelFormat(), rot_width * scale, rot_height * scale, buf[0]));
-  std::unique_ptr<Image> tmp_copy(
-      Image::create(spr->pixelFormat(), spr->width() * scale, spr->height() * scale, buf[1]));
-  std::unique_ptr<Image> spr_copy(
-      Image::create(spr->pixelFormat(), spr->width() * scale, spr->height() * scale, buf[2]));
   std::unique_ptr<Image> msk_copy;
 
   const color_t maskColor = spr->maskColor();
-
   bmp_copy->setMaskColor(maskColor);
-  tmp_copy->setMaskColor(maskColor);
-  spr_copy->setMaskColor(maskColor);
-
-  spr_copy->clear(maskColor);
-  spr_copy->copy(spr, gfx::Clip(spr->bounds()));
-
-  for (int i = 0; i < 3; ++i)
-  {
-    // clear_image(tmp_copy, maskColor);
-    scale2x_image(tmp_copy.get(), spr_copy.get(), spr->width() * (1 << i), spr->height() * (1 << i));
-    spr_copy->copy(tmp_copy.get(), gfx::Clip(tmp_copy->bounds()));
-  }
 
   if (mask)
   {
-    // Same ImageBuffer than tmp_copy
+    // Reuses the temporary buffer of scale8x()
     msk_copy.reset(Image::create(IMAGE_BITMAP, mask->width() * scale, mask->height() * scale, buf[1]));
     clear_image(msk_copy.get(), 0);
     upscale(msk_copy.get(), mask, 0, 0, scale);
@@ -258,7 +392,7 @@ void rotsprite_image(Image* bmp, const Image* spr, const Image* mask, double x1,
                 (x2 - xmin) * scale, (y2 - ymin) * scale, (x3 - xmin) * scale, (y3 - ymin) * scale, (x4 - xmin) * scale,
                 (y4 - ymin) * scale);
 
-  downscale(bmp, bmp_copy.get(), xmin, ymin, scale);
+  downscale(bmp, bmp_copy.get(), xmin, ymin, scale, sample);
 }
 
 } // namespace doc::algorithm

@@ -102,7 +102,8 @@ private:
   void drawImage(doc::Image* dst, const gfx::Point& pos, bool renderOriginalLayer);
   void drawMask(doc::Mask* dst, bool shrink);
   void drawParallelogram(doc::Image* dst, const doc::Image* src, const doc::Mask* mask,
-                         const Transformation::Corners& corners, const gfx::Point& leftTop);
+                         const Transformation::Corners& corners, const gfx::Point& leftTop,
+                         const doc::Image* guide = nullptr);
   void updateDocumentMask();
 
   const ContextReader m_reader;

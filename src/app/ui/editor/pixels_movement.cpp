@@ -665,13 +665,14 @@ void PixelsMovement::drawMask(doc::Mask* mask, bool shrink)
   if (shrink)
     mask->freeze();
   clear_image(mask->bitmap(), 0);
-  drawParallelogram(mask->bitmap(), m_initialMask->bitmap(), nullptr, corners, bounds.origin());
+  drawParallelogram(mask->bitmap(), m_initialMask->bitmap(), nullptr, corners, bounds.origin(), m_originalImage);
   if (shrink)
     mask->unfreeze();
 }
 
 void PixelsMovement::drawParallelogram(doc::Image* dst, const doc::Image* src, const doc::Mask* mask,
-                                       const Transformation::Corners& corners, const gfx::Point& leftTop)
+                                       const Transformation::Corners& corners, const gfx::Point& leftTop,
+                                       const doc::Image* guide)
 {
   tools::RotationAlgorithm rotAlgo = Preferences::instance().selection.rotationAlgorithm();
 
@@ -707,7 +708,7 @@ retry:; // In case that we don't have enough memory for the algorithm
       // Same edge rule as Sprite Size: only the background repeats its edges.
       const doc::color_t outside = (m_layer->isBackground() ? -1 : m_sprite->transparentColor());
       doc::algorithm::rotsprite_image(dst, src, (mask ? mask->bitmap() : nullptr), lt.x, lt.y, rt.x, rt.y, rb.x, rb.y,
-                                      lb.x, lb.y, outside);
+                                      lb.x, lb.y, outside, guide);
     }
     catch (const std::bad_alloc&)
     {
