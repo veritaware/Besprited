@@ -12,6 +12,7 @@
 #include "doc/image.h"
 #include "doc/primitives.h"
 
+#include <cmath>
 #include <memory>
 
 using namespace doc;
@@ -168,4 +169,46 @@ TEST(RotSprite, EnlargingSnapsAFractionalOrigin)
   clear_image(dst.get(), 0);
   algorithm::rotsprite_image(dst.get(), src.get(), nullptr, 0.25, -0.25, 8.25, -0.25, 8.25, 7.75, 0.25, 7.75, 0);
   EXPECT_EQ(0, count_diff_between_images(scale2x_of(src.get(), 8, 8).get(), dst.get()));
+}
+
+TEST(RotSprite, ThinLineOfManyColorsKeepsItsPixels)
+{
+  // Neighbors differ in color, so Scale2x alone can't join them.
+  const std::unique_ptr<Image> src(Image::create(IMAGE_RGB, 20, 20));
+  clear_image(src.get(), 0);
+  src->setMaskColor(0);
+  for (int i = 5; i < 15; ++i)
+    put_pixel(src.get(), i, i, rgba(i * 16, 255 - i * 16, 0, 255));
+
+  for (int step = 1; step < 16; ++step)
+  {
+    const double angle = step * 3.14159265358979323846 / 8;
+    const double cs = std::cos(angle), sn = std::sin(angle);
+    const auto x = [=](double u, double v) { return 10 + u * cs - v * sn; };
+    const auto y = [=](double u, double v) { return 10 + u * sn + v * cs; };
+
+    const std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, 20, 20));
+    clear_image(dst.get(), 0);
+    algorithm::rotsprite_image(dst.get(), src.get(), nullptr, x(-10, -10), y(-10, -10), x(10, -10), y(10, -10),
+                               x(10, 10), y(10, 10), x(-10, 10), y(-10, 10), 0);
+
+    int painted = 0;
+    for (int v = 0; v < 20; ++v)
+      for (int u = 0; u < 20; ++u)
+        painted += get_pixel(dst.get(), u, v) != 0;
+
+    EXPECT_GE(painted, 7) << step;
+  }
+}
+
+TEST(RotSprite, FlatRotatedBoxDrawsNothing)
+{
+  const auto src = make_shape();
+  const std::unique_ptr<Image> dst(Image::create(IMAGE_RGB, 8, 8));
+  clear_image(dst.get(), 0);
+  algorithm::rotsprite_image(dst.get(), src.get(), nullptr, 1, 1, 1, 1, 6, 6, 6, 6, 0);
+
+  for (int y = 0; y < 8; ++y)
+    for (int x = 0; x < 8; ++x)
+      EXPECT_EQ(0u, get_pixel(dst.get(), x, y)) << x << "," << y;
 }
