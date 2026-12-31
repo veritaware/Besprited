@@ -19,6 +19,7 @@ add_library(doc-lib
   algorithm/scale2x.cpp
   algorithm/shift_image.cpp
   algorithm/shrink_bounds.cpp
+  algorithm/xbr.cpp
   anidir.cpp
   blend_funcs.cpp
   blend_mode.cpp

@@ -185,12 +185,14 @@ public:
     heightPx()->setTextf("%d", new_height);
 
     static_assert(doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR == 0 && doc::algorithm::RESIZE_METHOD_BILINEAR == 1 &&
-                      doc::algorithm::RESIZE_METHOD_ROTSPRITE == 2 && doc::algorithm::RESIZE_METHOD_HQX == 3,
+                      doc::algorithm::RESIZE_METHOD_ROTSPRITE == 2 && doc::algorithm::RESIZE_METHOD_HQX == 3 &&
+                      doc::algorithm::RESIZE_METHOD_XBR == 4,
                   "ResizeMethod enum has changed");
     method()->addItem("Nearest-neighbor");
     method()->addItem("Bilinear");
     method()->addItem("RotSprite");
     method()->addItem("HQx");
+    method()->addItem("xBR");
     method()->setSelectedItemIndex(
         get_config_int("SpriteSize", "Method", doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR));
   }
@@ -308,6 +310,8 @@ void SpriteSizeCommand::onLoadParams(const Params& params)
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_ROTSPRITE;
     else if (resize_method == "hqx")
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_HQX;
+    else if (resize_method == "xbr")
+      m_resizeMethod = doc::algorithm::RESIZE_METHOD_XBR;
     else
       m_resizeMethod = doc::algorithm::RESIZE_METHOD_NEAREST_NEIGHBOR;
   }
@@ -321,7 +325,7 @@ std::vector<CommandParamInfo> SpriteSizeCommand::onDescribeParams() const
       {param::kUseUi, "Show the sprite size dialog (true or false).", false, "true"},
       {param::kWidth, "New width in pixels. Empty keeps the current width.", false, ""},
       {param::kHeight, "New height in pixels. Empty keeps the current height.", false, ""},
-      {param::kResizeMethod, "Resize algorithm: nearest-neighbor, bilinear, rotsprite or hqx.", false,
+      {param::kResizeMethod, "Resize algorithm: nearest-neighbor, bilinear, rotsprite, hqx or xbr.", false,
        "nearest-neighbor"},
   };
 }
