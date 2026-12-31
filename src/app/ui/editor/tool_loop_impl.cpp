@@ -154,22 +154,23 @@ public:
     if (Preferences::instance().symmetryMode.enabled())
     {
       int mode = (int)m_docPref.symmetry.mode();
+      const gfx::PointF origin =
+          app::tools::symmetry_origin(mode, m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis());
 
       if (mode & (int)app::gen::SymmetryMode::ROTATIONAL_180)
       {
         // Rotational symmetry is exclusive: ignore any other bit that might
         // be set alongside it.
-        m_symmetry.reset(new app::tools::Rotational180Symmetry(m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis()));
+        m_symmetry.reset(new app::tools::Rotational180Symmetry(origin.x, origin.y));
       }
       else if (mode & (int)app::gen::SymmetryMode::ROTATIONAL_90)
       {
         // Also exclusive: ignore any other bit set alongside it.
-        m_symmetry.reset(new app::tools::Rotational90Symmetry(m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis()));
+        m_symmetry.reset(new app::tools::Rotational90Symmetry(origin.x, origin.y));
       }
       else if (mode != (int)app::gen::SymmetryMode::NONE)
       {
-        m_symmetry.reset(
-            new app::tools::CompositeSymmetry(mode, m_docPref.symmetry.xAxis(), m_docPref.symmetry.yAxis()));
+        m_symmetry.reset(new app::tools::CompositeSymmetry(mode, origin.x, origin.y));
       }
     }
 

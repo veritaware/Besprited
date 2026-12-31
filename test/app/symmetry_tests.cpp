@@ -311,3 +311,50 @@ TEST(CompositeSymmetry, NoFlagsLeavesOnlyTheOriginalStroke)
   EXPECT_EQ(4, out[0][0].x);
   EXPECT_EQ(4, out[0][0].y);
 }
+
+TEST(HalfPixelSymmetry, MirrorsAroundTheMiddleOfAPixel)
+{
+  Brush brush(doc::kCircleBrushType, 1, 0);
+  FakeToolLoop loop{brush};
+  Rotational180Symmetry axis(10.5, 7.5);
+
+  Strokes out;
+  axis.generateStrokes(onePoint(10, 7, 0.f), out, &loop);
+  axis.generateStrokes(onePoint(12, 9, 0.f), out, &loop);
+
+  // The pixel under the origin mirrors onto itself.
+  EXPECT_EQ(10, out[1][0].x);
+  EXPECT_EQ(7, out[1][0].y);
+  EXPECT_EQ(8, out[3][0].x);
+  EXPECT_EQ(5, out[3][0].y);
+}
+
+TEST(HalfPixelSymmetry, DiagonalModesKeepTheOriginPixelFixed)
+{
+  Brush brush(doc::kCircleBrushType, 1, 0);
+  FakeToolLoop loop{brush};
+
+  int flags = (int)app::gen::SymmetryMode::DIAGONAL_45 | (int)app::gen::SymmetryMode::DIAGONAL_135;
+  Strokes out;
+  CompositeSymmetry(flags, 10.5, 7.5).generateStrokes(onePoint(10, 7, 0.f), out, &loop);
+  Rotational90Symmetry(10.5, 7.5).generateStrokes(onePoint(10, 7, 0.f), out, &loop);
+
+  for (auto& stroke : out)
+  {
+    EXPECT_EQ(10, stroke[0].x);
+    EXPECT_EQ(7, stroke[0].y);
+  }
+}
+
+TEST(HalfPixelSymmetry, SnapsToHalfPixelsOnlyFrom600Percent)
+{
+  EXPECT_DOUBLE_EQ(3.0, snap_symmetry_axis(3.4, 5.0));
+  EXPECT_DOUBLE_EQ(3.5, snap_symmetry_axis(3.4, 6.0));
+}
+
+TEST(HalfPixelSymmetry, OnlyDiagonalAndRotational90ModesMatchFractions)
+{
+  EXPECT_DOUBLE_EQ(8.0, symmetry_origin((int)app::gen::SymmetryMode::HORIZONTAL, 10.5, 8.0).y);
+  EXPECT_DOUBLE_EQ(8.5, symmetry_origin((int)app::gen::SymmetryMode::DIAGONAL_45, 10.5, 8.0).y);
+  EXPECT_DOUBLE_EQ(9.0, symmetry_origin((int)app::gen::SymmetryMode::ROTATIONAL_90, 10.0, 8.5).y);
+}

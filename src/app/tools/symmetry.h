@@ -9,13 +9,43 @@
 #pragma once
 
 #include "app/tools/stroke.h"
+#include "gfx/point.h"
 
+#include <cmath>
 #include <vector>
 
 namespace app::tools
 {
 
 class ToolLoop;
+
+// Symmetry origins are multiples of 0.5: whole values fall between pixels,
+// half values cross the middle of a pixel.
+
+// Zoom scale from which the origin can be placed in the middle of a pixel.
+constexpr double kHalfPixelSymmetryZoom = 6.0;
+
+inline double snap_symmetry_axis(double value, double zoomScale)
+{
+  double step = (zoomScale >= kHalfPixelSymmetryZoom ? 0.5 : 1.0);
+  return std::round(value / step) * step;
+}
+
+// The origin is stored doubled, so the mirroring stays in integers.
+inline int doubled_symmetry_axis(double value)
+{
+  return int(std::lround(2.0 * value));
+}
+
+// Diagonal and 90 degree modes only map pixels onto pixels if both
+// coordinates have the same fraction.
+bool symmetry_needs_matching_fractions(int mode);
+
+// Returns "other" moved by half a pixel if needed to match the fraction of "leader".
+double match_symmetry_fraction(double other, double leader);
+
+// The origin actually used for the given mode (Y follows X when they must match).
+gfx::PointF symmetry_origin(int mode, double x, double y);
 
 // This class controls user input.
 class Symmetry
@@ -30,57 +60,57 @@ public:
 class HorizontalSymmetry : public Symmetry
 {
 public:
-  HorizontalSymmetry(int x)
-    : m_x(x)
+  HorizontalSymmetry(double x)
+    : m_x2(doubled_symmetry_axis(x))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_x;
+  int m_x2;
 };
 
 class VerticalSymmetry : public Symmetry
 {
 public:
-  VerticalSymmetry(int y)
-    : m_y(y)
+  VerticalSymmetry(double y)
+    : m_y2(doubled_symmetry_axis(y))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_y;
+  int m_y2;
 };
 
 // Reflects across the "/" diagonal (slope -1) through (x,y).
 class Diagonal45Symmetry : public Symmetry
 {
 public:
-  Diagonal45Symmetry(int x, int y)
-    : m_x(x)
-    , m_y(y)
+  Diagonal45Symmetry(double x, double y)
+    : m_x2(doubled_symmetry_axis(x))
+    , m_y2(doubled_symmetry_axis(y))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_x, m_y;
+  int m_x2, m_y2;
 };
 
 // Reflects across the "\" diagonal (slope +1) through (x,y).
 class Diagonal135Symmetry : public Symmetry
 {
 public:
-  Diagonal135Symmetry(int x, int y)
-    : m_x(x)
-    , m_y(y)
+  Diagonal135Symmetry(double x, double y)
+    : m_x2(doubled_symmetry_axis(x))
+    , m_y2(doubled_symmetry_axis(y))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_x, m_y;
+  int m_x2, m_y2;
 };
 
 // Point (180deg) reflection about (x,y): equivalent to mirroring
@@ -89,15 +119,15 @@ private:
 class Rotational180Symmetry : public Symmetry
 {
 public:
-  Rotational180Symmetry(int x, int y)
-    : m_x(x)
-    , m_y(y)
+  Rotational180Symmetry(double x, double y)
+    : m_x2(doubled_symmetry_axis(x))
+    , m_y2(doubled_symmetry_axis(y))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_x, m_y;
+  int m_x2, m_y2;
 };
 
 // Full 4-way dihedral symmetry about (x,y): each of the 4 quadrants is
@@ -106,15 +136,15 @@ private:
 class Rotational90Symmetry : public Symmetry
 {
 public:
-  Rotational90Symmetry(int x, int y)
-    : m_x(x)
-    , m_y(y)
+  Rotational90Symmetry(double x, double y)
+    : m_x2(doubled_symmetry_axis(x))
+    , m_y2(doubled_symmetry_axis(y))
   {
   }
   void generateStrokes(const Stroke& mainStroke, Strokes& strokes, ToolLoop* loop) override;
 
 private:
-  int m_x, m_y;
+  int m_x2, m_y2;
 };
 
 // Combines any subset of the HORIZONTAL/VERTICAL/DIAGONAL_45/DIAGONAL_135
@@ -124,7 +154,7 @@ private:
 class CompositeSymmetry : public Symmetry
 {
 public:
-  CompositeSymmetry(int flags, int x, int y)
+  CompositeSymmetry(int flags, double x, double y)
     : m_flags(flags)
     , m_x(x)
     , m_y(y)
@@ -134,7 +164,7 @@ public:
 
 private:
   int m_flags;
-  int m_x, m_y;
+  double m_x, m_y;
 };
 
 } // namespace app::tools
